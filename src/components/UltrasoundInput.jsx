@@ -1,11 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { toEthiopian } from 'ethiopian-date';
+import { getMaxEthiopianDay } from '../utils/ethiopianDate';
 
 export default function UltrasoundInput({ onCalculate }) {
   const [previousVisitDate, setPreviousVisitDate] = useState({ year: '', month: '', day: '' });
   const [previousGA, setPreviousGA] = useState({ weeks: '', days: '' });
   const [currentDate, setCurrentDate] = useState({ year: '', month: '', day: '' });
   const [useToday, setUseToday] = useState(true);
+
+  const parseNumber = (value) => {
+    const parsed = parseInt(value, 10);
+    return Number.isNaN(parsed) ? null : parsed;
+  };
+
+  const getMaxDayFor = (date) => {
+    const monthNum = parseNumber(date.month);
+    if (!monthNum) {
+      return 30;
+    }
+    const yearNum = parseNumber(date.year);
+    return getMaxEthiopianDay(monthNum, yearNum ?? undefined);
+  };
+
+  const getDateStateHelpers = (dateType) => {
+    if (dateType === 'previous') {
+      return {
+        state: previousVisitDate,
+        setter: setPreviousVisitDate
+      };
+    }
+    return {
+      state: currentDate,
+      setter: setCurrentDate
+    };
+  };
 
   // Set today's date in Ethiopian calendar on component mount
   useEffect(() => {
@@ -21,25 +49,34 @@ export default function UltrasoundInput({ onCalculate }) {
   }, [useToday]);
 
   const handleDateChange = (dateType, field, value) => {
-    if (field === 'month' && (value === '' || (!isNaN(value) && parseInt(value) >= 1 && parseInt(value) <= 13))) {
-      if (dateType === 'previous') {
-        setPreviousVisitDate({ ...previousVisitDate, month: value });
-      } else {
-        setCurrentDate({ ...currentDate, month: value });
-      }
-    } else if (field === 'day' && (value === '' || (!isNaN(value) && parseInt(value) >= 1 && parseInt(value) <= 30))) {
-      if (dateType === 'previous') {
-        setPreviousVisitDate({ ...previousVisitDate, day: value });
-      } else {
-        setCurrentDate({ ...currentDate, day: value });
-      }
-    } else if (field === 'year' && (value === '' || (!isNaN(value) && parseInt(value) > 0))) {
-      if (dateType === 'previous') {
-        setPreviousVisitDate({ ...previousVisitDate, year: value });
-      } else {
-        setCurrentDate({ ...currentDate, year: value });
+    const { state, setter } = getDateStateHelpers(dateType);
+    let isValid = false;
+    const numericValue = parseInt(value, 10);
+
+    if (field === 'month') {
+      isValid = value === '' || (!Number.isNaN(numericValue) && numericValue >= 1 && numericValue <= 13);
+    } else if (field === 'year') {
+      isValid = value === '' || (!Number.isNaN(numericValue) && numericValue > 0);
+    } else if (field === 'day') {
+      const maxDay = getMaxDayFor(state);
+      isValid = value === '' || (!Number.isNaN(numericValue) && numericValue >= 1 && numericValue <= maxDay);
+    }
+
+    if (!isValid) {
+      return;
+    }
+
+    let nextState = { ...state, [field]: value };
+
+    if ((field === 'month' || field === 'year') && nextState.day !== '') {
+      const dayNum = parseNumber(nextState.day);
+      const maxDay = getMaxDayFor(nextState);
+      if (dayNum && dayNum > maxDay) {
+        nextState = { ...nextState, day: '' };
       }
     }
+
+    setter(nextState);
   };
 
   const handleGAChange = (field, value) => {
@@ -69,24 +106,24 @@ export default function UltrasoundInput({ onCalculate }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const prevYear = parseInt(previousVisitDate.year);
-    const prevMonth = parseInt(previousVisitDate.month);
-    const prevDay = parseInt(previousVisitDate.day);
-    const prevWeeks = parseInt(previousGA.weeks);
-    const prevDays = parseInt(previousGA.days);
-    const currYear = parseInt(currentDate.year);
-    const currMonth = parseInt(currentDate.month);
-    const currDay = parseInt(currentDate.day);
+    const prevYear = parseInt(previousVisitDate.year, 10);
+    const prevMonth = parseInt(previousVisitDate.month, 10);
+    const prevDay = parseInt(previousVisitDate.day, 10);
+    const prevWeeks = parseInt(previousGA.weeks, 10);
+    const prevDays = parseInt(previousGA.days, 10);
+    const currYear = parseInt(currentDate.year, 10);
+    const currMonth = parseInt(currentDate.month, 10);
+    const currDay = parseInt(currentDate.day, 10);
 
-    if (!prevYear || !prevMonth || !prevDay) {
+    if ([prevYear, prevMonth, prevDay].some((val) => Number.isNaN(val))) {
       return;
     }
 
-    if (prevWeeks === '' || prevDays === '') {
+    if (Number.isNaN(prevWeeks) || Number.isNaN(prevDays)) {
       return;
     }
 
-    if (!currYear || !currMonth || !currDay) {
+    if ([currYear, currMonth, currDay].some((val) => Number.isNaN(val))) {
       return;
     }
 
@@ -131,11 +168,11 @@ export default function UltrasoundInput({ onCalculate }) {
               <input
                 id="prev-day"
                 type="number"
-                placeholder="Day (1-30)"
+                placeholder="Day (months 1-12: 1-30, Pagume: 1-5/6)"
                 value={previousVisitDate.day}
                 onChange={(e) => handleDateChange('previous', 'day', e.target.value)}
                 min="1"
-                max="30"
+                max={getMaxDayFor(previousVisitDate)}
                 required
               />
             </div>
@@ -215,11 +252,11 @@ export default function UltrasoundInput({ onCalculate }) {
               <input
                 id="curr-day"
                 type="number"
-                placeholder="Day (1-30)"
+                placeholder="Day (months 1-12: 1-30, Pagume: 1-5/6)"
                 value={currentDate.day}
                 onChange={(e) => handleDateChange('current', 'day', e.target.value)}
                 min="1"
-                max="30"
+                max={getMaxDayFor(currentDate)}
                 required
                 disabled={useToday}
               />

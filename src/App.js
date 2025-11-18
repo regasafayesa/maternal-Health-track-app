@@ -4,6 +4,7 @@ import DateInput from './components/DateInput';
 import UltrasoundInput from './components/UltrasoundInput';
 import Results from './components/Results';
 import { toGregorian, toEthiopian } from 'ethiopian-date';
+import { validateEthiopianDate } from './utils/ethiopianDate';
 
 function App() {
   const [edd, setEdd] = useState(null);
@@ -15,13 +16,7 @@ function App() {
     try {
       setError(null);
 
-      if (lmpDate.month < 1 || lmpDate.month > 13) {
-        throw new Error('Month must be between 1 and 13');
-      }
-
-      if (lmpDate.day < 1 || lmpDate.day > 30) {
-        throw new Error('Day must be between 1 and 30');
-      }
+      validateEthiopianDate(lmpDate, 'LMP date');
 
       const lmpGregorian = toGregorian(lmpDate.year, lmpDate.month, lmpDate.day);
       const lmpDateObj = new Date(lmpGregorian[0], lmpGregorian[1] - 1, lmpGregorian[2]);
@@ -94,22 +89,8 @@ function App() {
 
       const { previousVisitDate, previousGA, currentDate } = ultrasoundData;
 
-      // Validate dates
-      if (previousVisitDate.month < 1 || previousVisitDate.month > 13) {
-        throw new Error('Previous visit month must be between 1 and 13');
-      }
-
-      if (previousVisitDate.day < 1 || previousVisitDate.day > 30) {
-        throw new Error('Previous visit day must be between 1 and 30');
-      }
-
-      if (currentDate.month < 1 || currentDate.month > 13) {
-        throw new Error('Current date month must be between 1 and 13');
-      }
-
-      if (currentDate.day < 1 || currentDate.day > 30) {
-        throw new Error('Current date day must be between 1 and 30');
-      }
+      validateEthiopianDate(previousVisitDate, 'Previous visit date');
+      validateEthiopianDate(currentDate, 'Current date');
 
       // Validate GA
       if (previousGA.weeks < 0 || previousGA.weeks > 42) {
@@ -238,7 +219,7 @@ function App() {
         <div className="tool-container">
           <div className="method-selector">
             <button
-              className={`method-btn ${calculationMethod === 'lmp' ? 'active' : ''}`}
+              className={ `method-btn ${calculationMethod === 'lmp' ? 'active' : ''}`}
               onClick={() => setCalculationMethod('lmp')}
             >
               LMP Method
@@ -288,6 +269,15 @@ function App() {
               Accurate pregnancy calculations using the Ethiopian calendar. 
               Supporting healthcare providers and expecting mothers with precision tools.
             </p>
+          </div>
+          <div className="footer-section">
+            <h4 className="footer-heading">Contact</h4>
+            <ul className="footer-links">
+              <li><span className="detail-label">Name:</span> Regasa Feyisa</li>
+              <li><span className="detail-label">Email:</span> <a href="mailto:regasafeyisa522@gmail.com">regasafeyisa522@gmail.com</a></li>
+              <li><span className="detail-label">Phone:</span> <a href="tel:0900657025">0900657025</a></li>
+              <li><span className="detail-label">Address:</span> Burayu Public Health &amp; Software Developer</li>
+            </ul>
           </div>
           <div className="footer-section">
             <h4 className="footer-heading">Quick Links</h4>
