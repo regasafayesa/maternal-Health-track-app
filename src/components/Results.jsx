@@ -16,10 +16,10 @@ export default function Results({ edd, ga }) {
   };
 
   const getTermIcon = (status) => {
-    // Preterm categories
-    if (status === 'Extremely Preterm') return '⚠️';
-    if (status === 'Very Preterm') return '⏳';
-    if (status === 'Moderate Preterm') return '⏱️';
+    // Preterm categories (Ethiopian MOH guidelines)
+    if (status === 'Extreme Preterm') return '⚠️';
+    if (status === 'Very Early Preterm') return '⏳';
+    if (status === 'Early Preterm') return '⏱️';
     if (status === 'Late Preterm') return '⏰';
     // Term categories
     if (status === 'Early Term') return '✅';

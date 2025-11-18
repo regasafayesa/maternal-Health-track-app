@@ -17,69 +17,77 @@ const getTrimesterClassification = (weeks) => {
   }
 };
 
-// Helper function to calculate detailed term classification
+// Helper function to calculate detailed term classification (Ethiopian MOH guidelines)
 const getTermClassification = (weeks, days) => {
-  // Preterm classifications (< 37 weeks)
+  // Step 1: If GA < 28 weeks → Extreme Preterm (do NOT classify as term)
   if (weeks < 28) {
-    // Extremely Preterm: <28 weeks
     return {
-      status: 'Extremely Preterm',
+      status: 'Extreme Preterm',
       category: 'Preterm',
       description: '<28 weeks',
       color: 'danger'
     };
-  } else if (weeks >= 28 && weeks < 32) {
-    // Very Preterm: 28 – 31 weeks 6 days (up to but not including 32 weeks)
+  }
+  
+  // Step 2: Preterm Classification (GA 28–36+6)
+  // Very Early Preterm: 28 – 32+6 weeks (28 weeks 0 days to 32 weeks 6 days)
+  if (weeks >= 28 && weeks < 33) {
     return {
-      status: 'Very Preterm',
+      status: 'Very Early Preterm',
       category: 'Preterm',
-      description: '28 – 31 weeks 6 days',
-      color: 'warning'
-    };
-  } else if (weeks >= 32 && weeks < 34) {
-    // Moderate Preterm: 32 – 33 weeks 6 days (up to but not including 34 weeks)
-    return {
-      status: 'Moderate Preterm',
-      category: 'Preterm',
-      description: '32 – 33 weeks 6 days',
-      color: 'warning'
-    };
-  } else if (weeks >= 34 && weeks < 37) {
-    // Late Preterm: 34 – 36 weeks 6 days (up to but not including 37 weeks)
-    return {
-      status: 'Late Preterm',
-      category: 'Preterm',
-      description: '34 – 36 weeks 6 days',
+      description: '28 – 32 weeks 6 days',
       color: 'warning'
     };
   }
-  // Term classifications (≥ 37 weeks)
+  // Early Preterm: 33 – 34+6 weeks (33 weeks 0 days to 34 weeks 6 days)
+  else if (weeks >= 33 && weeks < 35) {
+    return {
+      status: 'Early Preterm',
+      category: 'Preterm',
+      description: '33 – 34 weeks 6 days',
+      color: 'warning'
+    };
+  }
+  // Late Preterm: 35 – 36+6 weeks (35 weeks 0 days to 36 weeks 6 days)
+  else if (weeks >= 35 && weeks < 37) {
+    return {
+      status: 'Late Preterm',
+      category: 'Preterm',
+      description: '35 – 36 weeks 6 days',
+      color: 'warning'
+    };
+  }
+  
+  // Step 3: Term Classification (GA ≥ 37)
+  // Early Term: 37 – 38+6 weeks (37 weeks 0 days to 38 weeks 6 days)
   else if (weeks >= 37 && weeks < 39) {
-    // Early Term: 37 – 38 weeks 6 days (up to but not including 39 weeks)
     return {
       status: 'Early Term',
       category: 'Term',
       description: '37 – 38 weeks 6 days',
       color: 'success'
     };
-  } else if (weeks >= 39 && weeks < 41) {
-    // Full Term: 39 – 40 weeks 6 days (up to but not including 41 weeks)
+  }
+  // Full Term: 39 – 40+6 weeks (39 weeks 0 days to 40 weeks 6 days)
+  else if (weeks >= 39 && weeks < 41) {
     return {
       status: 'Full Term',
       category: 'Term',
       description: '39 – 40 weeks 6 days',
       color: 'success'
     };
-  } else if (weeks === 41 && days <= 6) {
-    // Late Term: 41 – 41 weeks 6 days
+  }
+  // Late Term: 41 – 41+6 weeks (41 weeks 0 days to 41 weeks 6 days)
+  else if (weeks === 41 && days <= 6) {
     return {
       status: 'Late Term',
       category: 'Term',
       description: '41 – 41 weeks 6 days',
       color: 'success'
     };
-  } else {
-    // Postterm: ≥42 weeks
+  }
+  // Postterm: ≥42 weeks
+  else {
     return {
       status: 'Postterm',
       category: 'Postterm',
