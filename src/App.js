@@ -6,6 +6,89 @@ import Results from './components/Results';
 import { toGregorian, toEthiopian } from 'ethiopian-date';
 import { validateEthiopianDate } from './utils/ethiopianDate';
 
+// Helper function to calculate trimester classification
+const getTrimesterClassification = (weeks) => {
+  if (weeks < 14) {
+    return { number: 1, name: 'First Trimester', weeks: '0 – 13 weeks 6 days' };
+  } else if (weeks < 28) {
+    return { number: 2, name: 'Second Trimester', weeks: '14 – 27 weeks 6 days' };
+  } else {
+    return { number: 3, name: 'Third Trimester', weeks: '28 – 41 weeks 6 days' };
+  }
+};
+
+// Helper function to calculate detailed term classification
+const getTermClassification = (weeks, days) => {
+  // Preterm classifications (< 37 weeks)
+  if (weeks < 28) {
+    // Extremely Preterm: <28 weeks
+    return {
+      status: 'Extremely Preterm',
+      category: 'Preterm',
+      description: '<28 weeks',
+      color: 'danger'
+    };
+  } else if (weeks >= 28 && weeks < 32) {
+    // Very Preterm: 28 – 31 weeks 6 days (up to but not including 32 weeks)
+    return {
+      status: 'Very Preterm',
+      category: 'Preterm',
+      description: '28 – 31 weeks 6 days',
+      color: 'warning'
+    };
+  } else if (weeks >= 32 && weeks < 34) {
+    // Moderate Preterm: 32 – 33 weeks 6 days (up to but not including 34 weeks)
+    return {
+      status: 'Moderate Preterm',
+      category: 'Preterm',
+      description: '32 – 33 weeks 6 days',
+      color: 'warning'
+    };
+  } else if (weeks >= 34 && weeks < 37) {
+    // Late Preterm: 34 – 36 weeks 6 days (up to but not including 37 weeks)
+    return {
+      status: 'Late Preterm',
+      category: 'Preterm',
+      description: '34 – 36 weeks 6 days',
+      color: 'warning'
+    };
+  }
+  // Term classifications (≥ 37 weeks)
+  else if (weeks >= 37 && weeks < 39) {
+    // Early Term: 37 – 38 weeks 6 days (up to but not including 39 weeks)
+    return {
+      status: 'Early Term',
+      category: 'Term',
+      description: '37 – 38 weeks 6 days',
+      color: 'success'
+    };
+  } else if (weeks >= 39 && weeks < 41) {
+    // Full Term: 39 – 40 weeks 6 days (up to but not including 41 weeks)
+    return {
+      status: 'Full Term',
+      category: 'Term',
+      description: '39 – 40 weeks 6 days',
+      color: 'success'
+    };
+  } else if (weeks === 41 && days <= 6) {
+    // Late Term: 41 – 41 weeks 6 days
+    return {
+      status: 'Late Term',
+      category: 'Term',
+      description: '41 – 41 weeks 6 days',
+      color: 'success'
+    };
+  } else {
+    // Postterm: ≥42 weeks
+    return {
+      status: 'Postterm',
+      category: 'Postterm',
+      description: '≥42 weeks',
+      color: 'info'
+    };
+  }
+};
+
 function App() {
   const [edd, setEdd] = useState(null);
   const [ga, setGa] = useState(null);
@@ -44,25 +127,9 @@ function App() {
         throw new Error('LMP date cannot be in the future');
       }
 
-      // Calculate trimester
-      let trimester;
-      if (weeks < 14) {
-        trimester = { number: 1, name: 'First Trimester', weeks: '0-13 weeks' };
-      } else if (weeks < 28) {
-        trimester = { number: 2, name: 'Second Trimester', weeks: '14-27 weeks' };
-      } else {
-        trimester = { number: 3, name: 'Third Trimester', weeks: '28+ weeks' };
-      }
-
-      // Calculate term classification
-      let termClassification;
-      if (weeks < 37) {
-        termClassification = { status: 'Preterm', description: 'Before 37 weeks', color: 'warning' };
-      } else if (weeks <= 42) {
-        termClassification = { status: 'Term', description: '37-42 weeks', color: 'success' };
-      } else {
-        termClassification = { status: 'Post-term', description: 'After 42 weeks', color: 'info' };
-      }
+      // Calculate trimester and term classification using helper functions
+      const trimester = getTrimesterClassification(weeks);
+      const termClassification = getTermClassification(weeks, days);
 
       setEdd({
         year: eddEthiopian[0],
@@ -144,25 +211,9 @@ function App() {
         eddDateObj.getDate()
       );
 
-      // Calculate trimester
-      let trimester;
-      if (currentWeeks < 14) {
-        trimester = { number: 1, name: 'First Trimester', weeks: '0-13 weeks' };
-      } else if (currentWeeks < 28) {
-        trimester = { number: 2, name: 'Second Trimester', weeks: '14-27 weeks' };
-      } else {
-        trimester = { number: 3, name: 'Third Trimester', weeks: '28+ weeks' };
-      }
-
-      // Calculate term classification
-      let termClassification;
-      if (currentWeeks < 37) {
-        termClassification = { status: 'Preterm', description: 'Before 37 weeks', color: 'warning' };
-      } else if (currentWeeks <= 42) {
-        termClassification = { status: 'Term', description: '37-42 weeks', color: 'success' };
-      } else {
-        termClassification = { status: 'Post-term', description: 'After 42 weeks', color: 'info' };
-      }
+      // Calculate trimester and term classification using helper functions
+      const trimester = getTrimesterClassification(currentWeeks);
+      const termClassification = getTermClassification(currentWeeks, currentDays);
 
       setEdd({
         year: eddEthiopian[0],
@@ -276,13 +327,11 @@ function App() {
               <li><span className="detail-label">Name:</span> Regasa Feyisa</li>
               <li><span className="detail-label">Email:</span> <a href="mailto:regasafeyisa522@gmail.com">regasafeyisa522@gmail.com</a></li>
               <li><span className="detail-label">Phone:</span> <a href="tel:0900657025">0900657025</a></li>
-              <li><span className="detail-label">Address:</span> Burayu Public Health &amp; Software Developer</li>
+              <li><span className="detail-label">Address:</span> Burayu </li>
             </ul>
           </div>
           <div className="footer-section">
-            <h4 className="footer-heading">Quick Links</h4>
             <ul className="footer-links">
-              <li><a href="#tools">All Tools</a></li>
               <li><a href="#categories">Categories</a></li>
               <li><a href="#about">About Us</a></li>
               <li><a href="#contact">Contact</a></li>

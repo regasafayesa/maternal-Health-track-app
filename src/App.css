@@ -648,6 +648,10 @@ input:disabled {
   color: #a55eea;
 }
 
+.term-danger .classification-text {
+  color: #ee5a6f;
+}
+
 .term-warning .classification-text {
   color: #feca57;
 }

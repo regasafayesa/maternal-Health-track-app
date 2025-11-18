@@ -16,9 +16,19 @@ export default function Results({ edd, ga }) {
   };
 
   const getTermIcon = (status) => {
-    if (status === 'Preterm') return '⏳';
-    if (status === 'Term') return '✅';
-    return '📅';
+    // Preterm categories
+    if (status === 'Extremely Preterm') return '⚠️';
+    if (status === 'Very Preterm') return '⏳';
+    if (status === 'Moderate Preterm') return '⏱️';
+    if (status === 'Late Preterm') return '⏰';
+    // Term categories
+    if (status === 'Early Term') return '✅';
+    if (status === 'Full Term') return '🎉';
+    if (status === 'Late Term') return '📅';
+    // Postterm
+    if (status === 'Postterm') return '📆';
+    // Fallback
+    return '📋';
   };
 
   return (
