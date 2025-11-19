@@ -3,6 +3,9 @@ import './App.css';
 import DateInput from './components/DateInput';
 import UltrasoundInput from './components/UltrasoundInput';
 import Results from './components/Results';
+import ANCSchedule from './components/ANCSchedule';
+import DangerSigns from './components/DangerSigns';
+import SharedCare from './components/SharedCare';
 import { toGregorian, toEthiopian } from 'ethiopian-date';
 import { validateEthiopianDate } from './utils/ethiopianDate';
 
@@ -102,6 +105,7 @@ function App() {
   const [ga, setGa] = useState(null);
   const [error, setError] = useState(null);
   const [calculationMethod, setCalculationMethod] = useState('lmp'); // 'lmp' or 'ultrasound'
+  const [currentPage, setCurrentPage] = useState('home'); // 'home', 'anc-schedule', 'danger-signs', or 'shared-care'
 
   const calculateEDDandGA = (lmpDate) => {
     try {
@@ -246,6 +250,51 @@ function App() {
     }
   };
 
+  // Handle page navigation
+  const handleNavigateToANCSchedule = () => {
+    setCurrentPage('anc-schedule');
+  };
+
+  const handleNavigateToDangerSigns = () => {
+    setCurrentPage('danger-signs');
+  };
+
+  const handleNavigateToSharedCare = () => {
+    setCurrentPage('shared-care');
+  };
+
+  const handleBackToHome = () => {
+    setCurrentPage('home');
+  };
+
+  // Render ANC Schedule page
+  if (currentPage === 'anc-schedule') {
+    return (
+      <div className="App">
+        <ANCSchedule ga={ga} onBack={handleBackToHome} />
+      </div>
+    );
+  }
+
+  // Render Danger Signs page
+  if (currentPage === 'danger-signs') {
+    return (
+      <div className="App">
+        <DangerSigns onBack={handleBackToHome} />
+      </div>
+    );
+  }
+
+  // Render Shared Care page
+  if (currentPage === 'shared-care') {
+    return (
+      <div className="App">
+        <SharedCare ga={ga} edd={edd} onBack={handleBackToHome} />
+      </div>
+    );
+  }
+
+  // Render Home page
   return (
     <div className="App">
       <nav className="navbar">
@@ -255,10 +304,10 @@ function App() {
             <span className="brand-name">MaternalCare</span>
           </div>
           <div className="nav-links">
-            <a href="#home" className="nav-link">Home</a>
-            <a href="#calculator" className="nav-link">Calculator</a>
-            <a href="#about" className="nav-link">About</a>
-            <a href="#contact" className="nav-link">Contact</a>
+            <a href="#home" className="nav-link" onClick={(e) => { e.preventDefault(); setCurrentPage('home'); }}>Home</a>
+            <a href="#calculator" className="nav-link" onClick={(e) => { e.preventDefault(); }}>Calculator</a>
+            <a href="#about" className="nav-link" onClick={(e) => { e.preventDefault(); }}>About</a>
+            <a href="#contact" className="nav-link" onClick={(e) => { e.preventDefault(); }}>Contact</a>
           </div>
         </div>
       </nav>
@@ -272,6 +321,26 @@ function App() {
               Calculate your Estimated Due Date (EDD) and Gestational Age (GA) using the Ethiopian calendar. 
               Choose between LMP (Last Menstrual Period) or Ultrasound method for accurate pregnancy tracking.
             </p>
+            <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button 
+                className="anc-schedule-button"
+                onClick={handleNavigateToANCSchedule}
+              >
+                ANC Schedule (WHO 8 Contacts)
+              </button>
+              <button 
+                className="danger-signs-button"
+                onClick={handleNavigateToDangerSigns}
+              >
+                Danger Signs During Pregnancy
+              </button>
+              <button 
+                className="shared-care-button"
+                onClick={handleNavigateToSharedCare}
+              >
+                Shared Care (Mother & Clinician)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -335,7 +404,7 @@ function App() {
               <li><span className="detail-label">Name:</span> Regasa Feyisa</li>
               <li><span className="detail-label">Email:</span> <a href="mailto:regasafeyisa522@gmail.com">regasafeyisa522@gmail.com</a></li>
               <li><span className="detail-label">Phone:</span> <a href="tel:0900657025">0900657025</a></li>
-              <li><span className="detail-label">Address:</span> Burayu </li>
+              <li><span className="detail-label">Address:</span> Burayu Oromia Ethiopia</li>
             </ul>
           </div>
           <div className="footer-section">
@@ -356,7 +425,7 @@ function App() {
         </div>
         <div className="footer-bottom">
           <p className="copyright">
-            © {new Date().getFullYear()} Regasa Developer. All rights reserved. Made with ❤️ in Ethiopia
+            © {new Date().getFullYear()} Regasa. All rights reserved. Made with ❤️ in Ethiopia
           </p>
         </div>
       </footer>
