@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 const ImmunizationCard = ({ language, viewMode, ga, onSaveNotes, savedNotes }) => {
   const [childAge, setChildAge] = useState('');
-  const [pastDoses, setPastDoses] = useState({});
+  const [pastDoses, _setPastDoses] = useState({});
   const [catchUpResult, setCatchUpResult] = useState(null);
 
   const epiSchedule = [
