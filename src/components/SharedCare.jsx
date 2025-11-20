@@ -1,58 +1,105 @@
-import React, { useState, useEffect } from 'react';
-import './SharedCare.css';
-import DangerCard from './shared-care/DangerCard';
-import VisitCard from './shared-care/VisitCard';
-import ImmunizationCard from './shared-care/ImmunizationCard';
-import DocNoteModal from './shared-care/DocNoteModal';
+// src/components/SharedCare.jsx
+import React, { useState, useEffect } from "react";
+import PropTypes from "prop-types";
+import "./SharedCare.css";
+import DangerCard from "./shared-care/DangerCard";
+import VisitCard from "./shared-care/VisitCard";
+import ImmunizationCard from "./shared-care/ImmunizationCard";
+import DocNoteModal from "./shared-care/DocNoteModal";
 
 const SharedCare = ({ ga, edd, onBack }) => {
-  const [language, setLanguage] = useState('english'); // 'english' or 'amharic'
-  const [viewMode, setViewMode] = useState('both'); // 'both', 'mother', 'clinician'
-  const [motherName, setMotherName] = useState('');
+  const [language, setLanguage] = useState("english"); // 'english' or 'amharic'
+  const [viewMode, setViewMode] = useState("both"); // 'both', 'mother', 'clinician'
+  const [motherName, setMotherName] = useState("");
   const [clinicianNotes, setClinicianNotes] = useState({});
   const [showDocModal, setShowDocModal] = useState(false);
-  const [referralData, setReferralData] = useState(null);
+  const [referralData, setReferralData] = useState({});
 
   // Emergency contact number (configurable)
-  const EMERGENCY_PHONE = '911'; // TODO: Make this configurable via settings
+  const EMERGENCY_PHONE = "911"; // TODO: Make this configurable via settings
 
   // Load data from localStorage on mount
   useEffect(() => {
-    const savedName = localStorage.getItem('motherName');
-    const savedNotes = localStorage.getItem('clinicianNotes');
-    if (savedName) setMotherName(savedName);
-    if (savedNotes) {
-      try {
-        setClinicianNotes(JSON.parse(savedNotes));
-      } catch (e) {
-        console.error('Error loading clinician notes:', e);
+    try {
+      const savedName = localStorage.getItem("motherName");
+      const savedNotes = localStorage.getItem("clinicianNotes");
+      const savedReferral = localStorage.getItem("referralData");
+
+      if (savedName) setMotherName(savedName);
+
+      if (savedNotes) {
+        try {
+          setClinicianNotes(JSON.parse(savedNotes));
+        } catch (e) {
+          // ignore parse errors and continue with empty notes
+          // console.error("Error parsing clinicianNotes:", e);
+        }
       }
+
+      if (savedReferral) {
+        try {
+          setReferralData(JSON.parse(savedReferral));
+        } catch (e) {
+          // ignore parse errors
+        }
+      }
+    } catch (e) {
+      // localStorage might be unavailable in some environments (privacy mode)
+      // console.warn("localStorage unavailable:", e);
     }
   }, []);
+
+  // Persist referralData when it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem("referralData", JSON.stringify(referralData || {}));
+    } catch (e) {
+      // ignore
+    }
+  }, [referralData]);
 
   // Save mother name to localStorage
   const handleNameChange = (e) => {
     const name = e.target.value;
     setMotherName(name);
-    localStorage.setItem('motherName', name);
+    try {
+      localStorage.setItem("motherName", name);
+    } catch (e) {
+      // ignore
+    }
   };
 
-  // Save clinician notes to localStorage
+  // Save clinician notes to state + localStorage
   const saveClinicianNotes = (sectionId, notes) => {
     const updated = { ...clinicianNotes, [sectionId]: notes };
     setClinicianNotes(updated);
-    localStorage.setItem('clinicianNotes', JSON.stringify(updated));
+    try {
+      localStorage.setItem("clinicianNotes", JSON.stringify(updated));
+    } catch (e) {
+      // ignore
+    }
   };
 
   // Clear local data
   const clearLocalData = () => {
-    if (window.confirm('Are you sure you want to clear all saved data? This cannot be undone.')) {
-      localStorage.removeItem('motherName');
-      localStorage.removeItem('clinicianNotes');
-      localStorage.removeItem('visitRecords');
-      setMotherName('');
+    if (
+      window.confirm(
+        "Are you sure you want to clear all saved data? This cannot be undone."
+      )
+    ) {
+      try {
+        localStorage.removeItem("motherName");
+        localStorage.removeItem("clinicianNotes");
+        localStorage.removeItem("visitRecords");
+        localStorage.removeItem("referralData");
+      } catch (e) {
+        // ignore
+      }
+
+      setMotherName("");
       setClinicianNotes({});
-      alert('All local data has been cleared.');
+      setReferralData({});
+      alert("All local data has been cleared.");
     }
   };
 
@@ -65,55 +112,76 @@ const SharedCare = ({ ga, edd, onBack }) => {
   const generateVisitSummary = () => {
     const summary = {
       timestamp: new Date().toISOString(),
-      motherName: motherName || 'Guest',
-      ga: ga ? `${ga.weeks} weeks ${ga.days} days` : 'Not calculated',
-      edd: edd ? `${edd.year}-${String(edd.month).padStart(2, '0')}-${String(edd.day).padStart(2, '0')}` : 'Not calculated',
+      motherName: motherName || "Guest",
+      ga: ga ? `${ga.weeks} weeks${ga.days ? ` and ${ga.days} days` : ""}` : "Not calculated",
+      edd: edd ? formatDate(edd) : "Not calculated",
       notes: clinicianNotes,
-      referralData: referralData
+      referralData: referralData || {},
     };
-    
-    const blob = new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `visit-summary-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+
+    try {
+      const blob = new Blob([JSON.stringify(summary, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `visit-summary-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      // revoke after short delay to ensure download was triggered
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      // fallback: show JSON in new tab
+      const win = window.open();
+      if (win) {
+        win.document.write(`<pre>${JSON.stringify(summary, null, 2)}</pre>`);
+        win.document.close();
+      } else {
+        alert("Unable to create download. Please copy the data manually.");
+      }
+    }
   };
 
   const formatDate = (date) => {
-    if (!date) return 'Not calculated';
-    const month = String(date.month).padStart(2, '0');
-    const day = String(date.day).padStart(2, '0');
+    if (!date) return "Not calculated";
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
     return `${date.year}-${month}-${day}`;
   };
 
   const formatGA = () => {
-    if (!ga) return 'Not calculated';
-    return `${ga.weeks} weeks ${ga.days > 0 ? `and ${ga.days} days` : ''}`;
+    if (!ga) return "Not calculated";
+    return `${ga.weeks} weeks${ga.days ? ` and ${ga.days} days` : ""}`;
   };
 
   return (
     <div className="shared-care-page">
       {/* Header */}
       <div className="shared-care-header">
-        <button className="back-button" onClick={onBack}>
+        <button className="back-button" onClick={onBack} type="button">
           ← Back to Calculator
         </button>
+
         <div className="header-top">
-          <h1 className="shared-care-title">Shared Care (Mother & Clinician)</h1>
-          <div className="header-controls">
+          <h1 className="shared-care-title">Shared Care (Mother &amp; Clinician)</h1>
+
+          <div className="header-controls" role="toolbar" aria-label="Language toggle">
             <button
-              className={`lang-toggle ${language === 'english' ? 'active' : ''}`}
-              onClick={() => setLanguage('english')}
+              type="button"
+              className={`lang-toggle ${language === "english" ? "active" : ""}`}
+              onClick={() => setLanguage("english")}
             >
               English
             </button>
+
             <button
-              className={`lang-toggle ${language === 'amharic' ? 'active' : ''}`}
-              onClick={() => setLanguage('amharic')}
+              type="button"
+              className={`lang-toggle ${language === "amharic" ? "active" : ""}`}
+              onClick={() => setLanguage("amharic")}
             >
-              አማርኛ {/* Amharic */}
+              አማርኛ
             </button>
           </div>
         </div>
@@ -122,8 +190,9 @@ const SharedCare = ({ ga, edd, onBack }) => {
       {/* Patient Info Bar */}
       <div className="patient-info-bar">
         <div className="patient-field">
-          <label>Mother Name:</label>
+          <label htmlFor="mother-name">Mother Name:</label>
           <input
+            id="mother-name"
             type="text"
             value={motherName}
             onChange={handleNameChange}
@@ -131,10 +200,12 @@ const SharedCare = ({ ga, edd, onBack }) => {
             className="patient-input"
           />
         </div>
+
         <div className="patient-field">
           <label>Gestational Age:</label>
           <span className="patient-value">{formatGA()}</span>
         </div>
+
         <div className="patient-field">
           <label>EDD:</label>
           <span className="patient-value">{formatDate(edd)}</span>
@@ -142,13 +213,15 @@ const SharedCare = ({ ga, edd, onBack }) => {
       </div>
 
       {/* Danger Alert Banner */}
-      <div className="danger-alert-banner">
+      <div className="danger-alert-banner" role="alert">
         <div className="alert-icon">⚠️</div>
         <div className="alert-text">
           <strong>If you experience ANY danger sign, seek immediate medical care.</strong>
           <button
+            type="button"
             className="emergency-call-button"
-            onClick={() => window.location.href = `tel:${EMERGENCY_PHONE}`}
+            onClick={() => (window.location.href = `tel:${EMERGENCY_PHONE}`)}
+            aria-label="Call emergency"
           >
             📞 Call Emergency
           </button>
@@ -156,22 +229,25 @@ const SharedCare = ({ ga, edd, onBack }) => {
       </div>
 
       {/* View Mode Toggle (Mobile) */}
-      <div className="view-mode-toggle mobile-only">
+      <div className="view-mode-toggle mobile-only" role="tablist" aria-label="View mode">
         <button
-          className={`view-btn ${viewMode === 'both' ? 'active' : ''}`}
-          onClick={() => setViewMode('both')}
+          type="button"
+          className={`view-btn ${viewMode === "both" ? "active" : ""}`}
+          onClick={() => setViewMode("both")}
         >
           Both
         </button>
         <button
-          className={`view-btn ${viewMode === 'mother' ? 'active' : ''}`}
-          onClick={() => setViewMode('mother')}
+          type="button"
+          className={`view-btn ${viewMode === "mother" ? "active" : ""}`}
+          onClick={() => setViewMode("mother")}
         >
           Mother
         </button>
         <button
-          className={`view-btn ${viewMode === 'clinician' ? 'active' : ''}`}
-          onClick={() => setViewMode('clinician')}
+          type="button"
+          className={`view-btn ${viewMode === "clinician" ? "active" : ""}`}
+          onClick={() => setViewMode("clinician")}
         >
           Clinician
         </button>
@@ -180,18 +256,14 @@ const SharedCare = ({ ga, edd, onBack }) => {
       {/* Main Content */}
       <div className="shared-care-content">
         {/* Section 1: Danger Signs */}
-        <DangerCard
-          language={language}
-          viewMode={viewMode}
-          emergencyPhone={EMERGENCY_PHONE}
-        />
+        <DangerCard language={language} viewMode={viewMode} emergencyPhone={EMERGENCY_PHONE} />
 
         {/* Section 2: ANC Visit */}
         <VisitCard
           language={language}
           viewMode={viewMode}
           ga={ga}
-          onSaveNotes={(notes) => saveClinicianNotes('anc', notes)}
+          onSaveNotes={(notes) => saveClinicianNotes("anc", notes)}
           savedNotes={clinicianNotes.anc}
         />
 
@@ -200,7 +272,7 @@ const SharedCare = ({ ga, edd, onBack }) => {
           language={language}
           viewMode={viewMode}
           ga={ga}
-          onSaveNotes={(notes) => saveClinicianNotes('immunization', notes)}
+          onSaveNotes={(notes) => saveClinicianNotes("immunization", notes)}
           savedNotes={clinicianNotes.immunization}
         />
 
@@ -209,20 +281,25 @@ const SharedCare = ({ ga, edd, onBack }) => {
           <div className="section-header">
             <h2 className="section-title">Medicines — Safe / Avoid</h2>
           </div>
+
           <div className="two-column-layout">
-            <div className={`mother-column ${viewMode === 'clinician' ? 'hidden' : ''}`}>
+            <div className={`mother-column ${viewMode === "clinician" ? "hidden" : ""}`}>
               <div className="column-badge mother-badge">👩 Mother</div>
               <div className="column-content">
                 <p>Only take medicines your healthcare provider prescribes.</p>
                 <ul>
                   <li>Iron and folic acid (IFAS) are commonly prescribed and safe</li>
-                  <li>Paracetamol (acetaminophen) may be used for pain or fever — follow provider instructions</li>
+                  <li>
+                    Paracetamol (acetaminophen) may be used for pain or fever — follow provider
+                    instructions
+                  </li>
                   <li>Avoid alcohol and khat during pregnancy</li>
                   <li>Always tell your provider about any medicines you are taking</li>
                 </ul>
               </div>
             </div>
-            <div className={`clinician-column ${viewMode === 'mother' ? 'hidden' : ''}`}>
+
+            <div className={`clinician-column ${viewMode === "mother" ? "hidden" : ""}`}>
               <div className="column-badge clinician-badge">👨‍⚕️ Clinician</div>
               <div className="column-content">
                 <h4>Medication Safety Checklist:</h4>
@@ -243,16 +320,14 @@ const SharedCare = ({ ga, edd, onBack }) => {
         {/* Section 5: Visit Documentation & Referral */}
         <div className="section-card">
           <div className="section-header">
-            <h2 className="section-title">Visit Documentation & Referral</h2>
-            <button
-              className="action-button"
-              onClick={() => setShowDocModal(true)}
-            >
+            <h2 className="section-title">Visit Documentation &amp; Referral</h2>
+            <button type="button" className="action-button" onClick={() => setShowDocModal(true)}>
               📝 Generate Referral Note
             </button>
           </div>
+
           <div className="two-column-layout">
-            <div className={`mother-column ${viewMode === 'clinician' ? 'hidden' : ''}`}>
+            <div className={`mother-column ${viewMode === "clinician" ? "hidden" : ""}`}>
               <div className="column-badge mother-badge">👩 Mother</div>
               <div className="column-content">
                 <p>At each visit, your healthcare provider will record:</p>
@@ -264,21 +339,38 @@ const SharedCare = ({ ga, edd, onBack }) => {
                   <li>Vaccines given</li>
                   <li>Any concerns or questions</li>
                 </ul>
-                <p><strong>Your consent:</strong> You have the right to understand what is being recorded and why. Feel free to ask questions.</p>
+                <p>
+                  <strong>Your consent:</strong> You have the right to understand what is being
+                  recorded and why. Feel free to ask questions.
+                </p>
               </div>
             </div>
-            <div className={`clinician-column ${viewMode === 'mother' ? 'hidden' : ''}`}>
+
+            <div className={`clinician-column ${viewMode === "mother" ? "hidden" : ""}`}>
               <div className="column-badge clinician-badge">👨‍⚕️ Clinician</div>
               <div className="column-content">
-                <h4>Triage & Referral Checklist:</h4>
+                <h4>Triage &amp; Referral Checklist:</h4>
                 <div className="checklist-box">
-                  <label><input type="checkbox" /> BP measured and recorded</label>
-                  <label><input type="checkbox" /> Heart rate (HR) measured</label>
-                  <label><input type="checkbox" /> Weight recorded</label>
-                  <label><input type="checkbox" /> Fundal height measured</label>
-                  <label><input type="checkbox" /> Fetal heart rate auscultated</label>
-                  <label><input type="checkbox" /> Clinical impression documented</label>
+                  <label>
+                    <input type="checkbox" /> BP measured and recorded
+                  </label>
+                  <label>
+                    <input type="checkbox" /> Heart rate (HR) measured
+                  </label>
+                  <label>
+                    <input type="checkbox" /> Weight recorded
+                  </label>
+                  <label>
+                    <input type="checkbox" /> Fundal height measured
+                  </label>
+                  <label>
+                    <input type="checkbox" /> Fetal heart rate auscultated
+                  </label>
+                  <label>
+                    <input type="checkbox" /> Clinical impression documented
+                  </label>
                 </div>
+
                 <h4>Referral Information:</h4>
                 <div className="referral-fields">
                   <label>
@@ -286,25 +378,30 @@ const SharedCare = ({ ga, edd, onBack }) => {
                     <textarea
                       className="referral-textarea"
                       placeholder="Document reason for referral..."
-                      onChange={(e) => setReferralData({ ...referralData, reason: e.target.value })}
+                      value={referralData.reason || ""}
+                      onChange={(e) => setReferralData({ ...(referralData || {}), reason: e.target.value })}
                     />
                   </label>
+
                   <label>
                     Receiving Facility:
                     <input
                       type="text"
                       className="referral-input"
                       placeholder="Facility name"
-                      onChange={(e) => setReferralData({ ...referralData, facility: e.target.value })}
+                      value={referralData.facility || ""}
+                      onChange={(e) => setReferralData({ ...(referralData || {}), facility: e.target.value })}
                     />
                   </label>
+
                   <label>
                     Contact Information:
                     <input
                       type="text"
                       className="referral-input"
                       placeholder="Phone/Contact"
-                      onChange={(e) => setReferralData({ ...referralData, contact: e.target.value })}
+                      value={referralData.contact || ""}
+                      onChange={(e) => setReferralData({ ...(referralData || {}), contact: e.target.value })}
                     />
                   </label>
                 </div>
@@ -316,13 +413,17 @@ const SharedCare = ({ ga, edd, onBack }) => {
         {/* Section 6: AEFI & Emergency Flow */}
         <div className="section-card">
           <div className="section-header">
-            <h2 className="section-title">AEFI & Emergency Flow</h2>
+            <h2 className="section-title">AEFI &amp; Emergency Flow</h2>
           </div>
+
           <div className="two-column-layout">
-            <div className={`mother-column ${viewMode === 'clinician' ? 'hidden' : ''}`}>
+            <div className={`mother-column ${viewMode === "clinician" ? "hidden" : ""}`}>
               <div className="column-badge mother-badge">👩 Mother</div>
               <div className="column-content">
-                <p><strong>After vaccination:</strong> If you or your child experience a severe reaction:</p>
+                <p>
+                  <strong>After vaccination:</strong> If you or your child experience a severe
+                  reaction:
+                </p>
                 <ul>
                   <li>Go to the health facility immediately</li>
                   <li>Bring your vaccination card</li>
@@ -331,7 +432,8 @@ const SharedCare = ({ ga, edd, onBack }) => {
                 </ul>
               </div>
             </div>
-            <div className={`clinician-column ${viewMode === 'mother' ? 'hidden' : ''}`}>
+
+            <div className={`clinician-column ${viewMode === "mother" ? "hidden" : ""}`}>
               <div className="column-badge clinician-badge">👨‍⚕️ Clinician</div>
               <div className="column-content">
                 <h4>AEFI Reporting Steps:</h4>
@@ -343,11 +445,14 @@ const SharedCare = ({ ga, edd, onBack }) => {
                   <li>Report to district health office and EPI manager</li>
                   <li>If severe: Refer to higher-level facility immediately</li>
                 </ol>
+
                 <button
+                  type="button"
                   className="action-button"
                   onClick={() => {
-                    // In a real implementation, this would download or show AEFI form
-                    alert('AEFI form download would be implemented here. Please use your facility\'s standard AEFI reporting form.');
+                    alert(
+                      "AEFI form download would be implemented here. Please use your facility's standard AEFI reporting form."
+                    );
                   }}
                 >
                   📄 Download AEFI Form Template
@@ -362,20 +467,25 @@ const SharedCare = ({ ga, edd, onBack }) => {
           <div className="section-header">
             <h2 className="section-title">Helpful Tools</h2>
           </div>
+
           <div className="tools-grid">
-            <button className="tool-card" onClick={() => alert('Kick counter feature coming soon')}>
+            <button type="button" className="tool-card" onClick={() => alert("Kick counter feature coming soon")}>
               👶 Kick Counter
             </button>
-            <button className="tool-card" onClick={() => alert('Contraction timer feature coming soon')}>
+            <button
+              type="button"
+              className="tool-card"
+              onClick={() => alert("Contraction timer feature coming soon")}
+            >
               ⏱️ Contraction Timer
             </button>
-            <button className="tool-card" onClick={() => window.print()}>
+            <button type="button" className="tool-card" onClick={() => window.print()}>
               📊 Fundal Height Chart
             </button>
-            <button className="tool-card" onClick={() => alert('Calendar converter coming soon')}>
+            <button type="button" className="tool-card" onClick={() => alert("Calendar converter coming soon")}>
               📅 LMP ↔ Ethiopian Calendar
             </button>
-            <button className="tool-card" onClick={() => window.print()}>
+            <button type="button" className="tool-card" onClick={() => window.print()}>
               🎴 Printable Maternal Card
             </button>
           </div>
@@ -384,16 +494,16 @@ const SharedCare = ({ ga, edd, onBack }) => {
 
       {/* Action Buttons */}
       <div className="action-buttons-bar">
-        <button className="action-button primary" onClick={exportToPDF}>
+        <button type="button" className="action-button primary" onClick={exportToPDF}>
           📄 Export to PDF
         </button>
-        <button className="action-button" onClick={generateVisitSummary}>
+        <button type="button" className="action-button" onClick={generateVisitSummary}>
           💾 Save Visit Summary (JSON)
         </button>
-        <button className="action-button" onClick={() => window.print()}>
+        <button type="button" className="action-button" onClick={() => window.print()}>
           🖨️ Print
         </button>
-        <button className="action-button danger" onClick={clearLocalData}>
+        <button type="button" className="action-button danger" onClick={clearLocalData}>
           🗑️ Clear Local Data
         </button>
       </div>
@@ -401,22 +511,22 @@ const SharedCare = ({ ga, edd, onBack }) => {
       {/* Safety Disclaimer */}
       <div className="safety-disclaimer">
         <p>
-          <strong>Safety Disclaimer:</strong> This tool is for informational support only. 
-          Always follow facility protocols and national MOH guidance. 
-          Consult with qualified healthcare providers for medical decisions.
+          <strong>Safety Disclaimer:</strong> This tool is for informational support only. Always
+          follow facility protocols and national MOH guidance. Consult with qualified healthcare
+          providers for medical decisions.
         </p>
       </div>
 
       {/* Documentation Modal */}
       {showDocModal && (
         <DocNoteModal
-          motherName={motherName || 'Guest'}
+          motherName={motherName || "Guest"}
           ga={ga}
           edd={edd}
           referralData={referralData}
           onClose={() => setShowDocModal(false)}
           onSave={(data) => {
-            setReferralData(data);
+            setReferralData(data || {});
             setShowDocModal(false);
           }}
         />
@@ -425,5 +535,10 @@ const SharedCare = ({ ga, edd, onBack }) => {
   );
 };
 
-export default SharedCare;
+SharedCare.propTypes = {
+  ga: PropTypes.object,
+  edd: PropTypes.object,
+  onBack: PropTypes.func.isRequired,
+};
 
+export default SharedCare;
