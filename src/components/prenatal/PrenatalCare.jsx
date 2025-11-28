@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { format, parseISO, differenceInWeeks, differenceInDays, addDays } from 'date-fns';
+import { format, parseISO, differenceInDays, addDays } from 'date-fns';
 import '../../styles/PrenatalCare.css';
 
 const PrenatalCare = ({ motherName, onNameChange, initialGa, initialEdd }) => {
@@ -8,8 +8,8 @@ const PrenatalCare = ({ motherName, onNameChange, initialGa, initialEdd }) => {
   const [activeTab, setActiveTab] = useState('calculator');
   
   // State for calculator
-  const [lmp, setLmp] = useState('');
-  const [cycleLength, setCycleLength] = useState(28);
+  const [lmp] = useState('');
+  const [cycleLength] = useState(28);
   const [edd, setEdd] = useState(initialEdd || '');
   const [ga, setGa] = useState(initialGa || { weeks: 0, days: 0 });
   

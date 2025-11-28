@@ -122,17 +122,8 @@ function App() {
 
   const [error, setError] = useState(null);
   const [calculationMethod, setCalculationMethod] = useState('lmp'); // 'lmp' or 'ultrasound'
-  const [year, setYear] = useState('');
-  const [month, setMonth] = useState('');
-  const [day, setDay] = useState('');
-  const [method, setMethod] = useState('lmp');
+  const [method] = useState('lmp');
   
-  const handleMethodChange = (newMethod) => {
-    setMethod(newMethod);
-    setYear('');
-    setMonth('');
-    setDay('');
-  };
   const calculateEDDandGA = (lmpDate) => {
     try {
       setError(null);

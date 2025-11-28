@@ -6,7 +6,6 @@ const LMPSection = ({ onCalculate }) => {
   const [year, setYear] = useState('');
   const [month, setMonth] = useState('');
   const [day, setDay] = useState('');
-  const [method, setMethod] = useState('lmp');
 
   const parseInputNumber = (value) => {
     const parsed = parseInt(value, 10);
