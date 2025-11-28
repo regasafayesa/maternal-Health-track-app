@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
-import DateInput from './components/DateInput';
+import LMPSection from './components/LMPSection';
 import UltrasoundInput from './components/UltrasoundInput';
 import Results from './components/Results';
 import ANCSchedule from './components/ANCSchedule';
 import DangerSigns from './components/DangerSigns';
-import SharedCare from './components/SharedCare';
+import MaternalHealth from './components/maternal/MaternalHealth';
+import VaccinationCare from './components/vaccination/VaccinationCare';
 import { toGregorian, toEthiopian } from 'ethiopian-date';
 import { validateEthiopianDate } from './utils/ethiopianDate';
 
@@ -31,7 +33,7 @@ const getTermClassification = (weeks, days) => {
       color: 'danger'
     };
   }
-  
+
   // Step 2: Preterm Classification (GA 28–36+6)
   // Very Early Preterm: 28 – 32+6 weeks (28 weeks 0 days to 32 weeks 6 days)
   if (weeks >= 28 && weeks < 33) {
@@ -60,7 +62,7 @@ const getTermClassification = (weeks, days) => {
       color: 'warning'
     };
   }
-  
+
   // Step 3: Term Classification (GA ≥ 37)
   // Early Term: 37 – 38+6 weeks (37 weeks 0 days to 38 weeks 6 days)
   else if (weeks >= 37 && weeks < 39) {
@@ -101,12 +103,36 @@ const getTermClassification = (weeks, days) => {
 };
 
 function App() {
-  const [edd, setEdd] = useState(null);
-  const [ga, setGa] = useState(null);
+  const [edd, setEdd] = useState(() => {
+    // Load EDD from localStorage if available
+    const savedEdd = localStorage.getItem('edd');
+    return savedEdd ? JSON.parse(savedEdd) : null;
+  });
+
+  const [ga, setGa] = useState(() => {
+    // Load GA from localStorage if available
+    const savedGa = localStorage.getItem('ga');
+    return savedGa ? JSON.parse(savedGa) : null;
+  });
+
+  const [motherName, setMotherName] = useState(() => {
+    // Load mother's name from localStorage if available
+    return localStorage.getItem('motherName') || '';
+  });
+
   const [error, setError] = useState(null);
   const [calculationMethod, setCalculationMethod] = useState('lmp'); // 'lmp' or 'ultrasound'
-  const [currentPage, setCurrentPage] = useState('home'); // 'home', 'anc-schedule', 'danger-signs', or 'shared-care'
-
+  const [year, setYear] = useState('');
+  const [month, setMonth] = useState('');
+  const [day, setDay] = useState('');
+  const [method, setMethod] = useState('lmp');
+  
+  const handleMethodChange = (newMethod) => {
+    setMethod(newMethod);
+    setYear('');
+    setMonth('');
+    setDay('');
+  };
   const calculateEDDandGA = (lmpDate) => {
     try {
       setError(null);
@@ -250,186 +276,252 @@ function App() {
     }
   };
 
-  // Handle page navigation
-  const handleNavigateToANCSchedule = () => {
-    setCurrentPage('anc-schedule');
+  // Save to localStorage when state changes
+  useEffect(() => {
+    if (edd) {
+      localStorage.setItem('edd', JSON.stringify(edd));
+    }
+  }, [edd]);
+
+  useEffect(() => {
+    if (ga) {
+      localStorage.setItem('ga', JSON.stringify(ga));
+    }
+  }, [ga]);
+
+  const handleNameChange = (e) => {
+    const name = e.target.value;
+    setMotherName(name);
+    localStorage.setItem('motherName', name);
   };
 
-  const handleNavigateToDangerSigns = () => {
-    setCurrentPage('danger-signs');
-  };
+  // Navigation component for the header
+  const Navigation = () => {
+    const location = useNavigate();
+    const path = useLocation().pathname;
 
-  const handleNavigateToSharedCare = () => {
-    setCurrentPage('shared-care');
-  };
+    const isActive = (route) => path === route;
 
-  const handleBackToHome = () => {
-    setCurrentPage('home');
-  };
-
-  // Render ANC Schedule page
-  if (currentPage === 'anc-schedule') {
     return (
-      <div className="App">
-        <ANCSchedule ga={ga} onBack={handleBackToHome} />
-      </div>
-    );
-  }
-
-  // Render Danger Signs page
-  if (currentPage === 'danger-signs') {
-    return (
-      <div className="App">
-        <DangerSigns onBack={handleBackToHome} />
-      </div>
-    );
-  }
-
-  // Render Shared Care page
-  if (currentPage === 'shared-care') {
-    return (
-      <div className="App">
-        <SharedCare ga={ga} edd={edd} onBack={handleBackToHome} />
-      </div>
-    );
-  }
-
-  // Render Home page
-  return (
-    <div className="App">
       <nav className="navbar">
         <div className="nav-container">
-          <div className="nav-brand">
+          <div className="nav-brand" onClick={() => location('/')} style={{ cursor: 'pointer' }}>
             <span className="brand-icon">🤱</span>
             <span className="brand-name">MaternalCare</span>
           </div>
           <div className="nav-links">
-            <a href="#home" className="nav-link" onClick={(e) => { e.preventDefault(); setCurrentPage('home'); }}>Home</a>
-            <a href="#calculator" className="nav-link" onClick={(e) => { e.preventDefault(); }}>Calculator</a>
-            <a href="#about" className="nav-link" onClick={(e) => { e.preventDefault(); }}>About</a>
-            <a href="#contact" className="nav-link" onClick={(e) => { e.preventDefault(); }}>Contact</a>
+            <Link
+              to="/"
+              className={`nav-link ${isActive('/') ? 'active' : ''}`}
+              onClick={(e) => {
+                if (isActive('/')) e.preventDefault();
+              }}
+            >
+              Home
+            </Link>
+            <Link
+              to="/maternal-health"
+              className={`nav-link ${path.startsWith('/maternal-health') ? 'active' : ''}`}
+            >
+              Maternal Health
+            </Link>
+            <Link
+              to="/vaccination"
+              className={`nav-link ${path.startsWith('/vaccination') ? 'active' : ''}`}
+            >
+              Vaccination
+            </Link>
+            <Link
+              to="/anc-schedule"
+              className={`nav-link ${path === '/anc-schedule' ? 'active' : ''}`}
+            >
+              ANC Schedule
+            </Link>
+            <Link
+              to="/danger-signs"
+              className={`nav-link ${path === '/danger-signs' ? 'active' : ''}`}
+            >
+              Danger Signs
+            </Link>
           </div>
         </div>
       </nav>
+    );
+  };
 
-      <main className="main-content">
-        <div className="hero-section">
-          <div className="hero-content">
-            <span className="category-badge">🇪🇹 Ethiopian Calendar</span>
-            <h1 className="hero-title">Pregnancy Calculator</h1>
-            <p className="hero-description">
-              Calculate your Estimated Due Date (EDD) and Gestational Age (GA) using the Ethiopian calendar. 
-              Choose between LMP (Last Menstrual Period) or Ultrasound method for accurate pregnancy tracking.
-            </p>
-            <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button 
-                className="anc-schedule-button"
-                onClick={handleNavigateToANCSchedule}
-              >
-                ANC Schedule (WHO 8 Contacts)
-              </button>
-              <button 
-                className="danger-signs-button"
-                onClick={handleNavigateToDangerSigns}
-              >
-                Danger Signs During Pregnancy
-              </button>
-              <button 
-                className="shared-care-button"
-                onClick={handleNavigateToSharedCare}
-              >
-                Shared Care (Mother & Clinician)
-              </button>
-            </div>
-          </div>
-        </div>
+  // Layout component to wrap all pages
+  const Layout = ({ children }) => {
+    return (
+      <div className="app-layout">
+        <Navigation />
+        <main className="main-content">
+          {children}
+        </main>
+        <Footer />
+      </div>
+    );
+  };
 
-        <div className="tool-container">
-          <div className="method-selector">
-            <button
-              className={ `method-btn ${calculationMethod === 'lmp' ? 'active' : ''}`}
-              onClick={() => setCalculationMethod('lmp')}
-            >
-              LMP Method
-            </button>
-            <button
-              className={`method-btn ${calculationMethod === 'ultrasound' ? 'active' : ''}`}
-              onClick={() => setCalculationMethod('ultrasound')}
-            >
-              Ultrasound Method
-            </button>
-          </div>
-
-          <div className="tool-card">
-            <div className="tool-header">
-              {calculationMethod === 'lmp' ? (
-                <>
-                  <h2 className="tool-title">Enter Last Menstrual Period (LMP)</h2>
-                  <p className="tool-subtitle">Enter the date in Ethiopian calendar format (Year, Month 1-13, Day 1-30)</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="tool-title">Calculate from Previous Visit</h2>
-                  <p className="tool-subtitle">Enter previous visit date, GA at that visit, and current date to calculate current GA and EDD</p>
-                </>
-              )}
-            </div>
-            <div className="tool-body">
-              {calculationMethod === 'lmp' ? (
-                <DateInput onCalculate={calculateEDDandGA} />
-              ) : (
-                <UltrasoundInput onCalculate={calculateFromUltrasound} />
-              )}
-              {error && <div className="error-message">{error}</div>}
-            </div>
-          </div>
-
-          <Results edd={edd} ga={ga} />
-        </div>
-      </main>
-
-      <footer className="app-footer">
-        <div className="footer-container">
-          <div className="footer-section">
-            <h3 className="footer-title">MaternalCare</h3>
-            <p className="footer-tagline">Empowering Maternal Health</p>
-            <p className="footer-description">
-              Accurate pregnancy calculations using the Ethiopian calendar. 
-              Supporting healthcare providers and expecting mothers with precision tools.
-            </p>
-          </div>
-          <div className="footer-section">
-            <h4 className="footer-heading">Contact</h4>
-            <ul className="footer-links">
-              <li><span className="detail-label">Name:</span> Regasa Feyisa</li>
-              <li><span className="detail-label">Email:</span> <a href="mailto:regasafeyisa522@gmail.com">regasafeyisa522@gmail.com</a></li>
-              <li><span className="detail-label">Phone:</span> <a href="tel:0900657025">0900657025</a></li>
-              <li><span className="detail-label">Address:</span> Burayu Oromia Ethiopia</li>
-            </ul>
-          </div>
-          <div className="footer-section">
-            <ul className="footer-links">
-              <li><a href="#categories">Categories</a></li>
-              <li><a href="#about">About Us</a></li>
-              <li><a href="#contact">Contact</a></li>
-            </ul>
-          </div>
-          <div className="footer-section">
-            <h4 className="footer-heading">Legal</h4>
-            <ul className="footer-links">
-              <li><a href="#terms">Terms of Use</a></li>
-              <li><a href="#privacy">Privacy Policy</a></li>
-              <li><a href="#disclaimer">Disclaimer</a></li>
-            </ul>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <p className="copyright">
-            © {new Date().getFullYear()} Regasa. All rights reserved. Made with ❤️ in Ethiopia
+  // Footer component
+  const Footer = () => (
+    <footer className="app-footer">
+      <div className="footer-container">
+        <div className="footer-section">
+          <h3 className="footer-title">MaternalCare</h3>
+          <p className="footer-tagline">Empowering Maternal Health</p>
+          <p className="footer-description">
+            Accurate pregnancy calculations using the Ethiopian calendar.
+            Supporting healthcare providers and expecting mothers with precision tools.
           </p>
         </div>
-      </footer>
+        <div className="footer-section">
+          <h4 className="footer-heading">Quick Links</h4>
+          <ul className="footer-links">
+            <li><Link to="/prenatal-care">Prenatal Care</Link></li>
+            <li><Link to="/maternal-health">Maternal Health</Link></li>
+            <li><Link to="/vaccination">Vaccination</Link></li>
+            <li><Link to="/anc-schedule">ANC Schedule</Link></li>
+          </ul>
+        </div>
+        <div className="footer-section">
+          <h4 className="footer-heading">Contact</h4>
+          <ul className="footer-links">
+            <li><span className="detail-label">Name:</span> Regasa Feyisa</li>
+            <li><span className="detail-label">Email:</span> <a href="mailto:regasafeyisa522@gmail.com">regasafeyisa522@gmail.com</a></li>
+            <li><span className="detail-label">Phone:</span> <a href="tel:0900657025">0900657025</a></li>
+            <li><span className="detail-label">Address:</span> Burayu Oromia Ethiopia</li>
+          </ul>
+        </div>
+        <div className="footer-section">
+          <h4 className="footer-heading">Legal</h4>
+          <ul className="footer-links">
+            <li><a href="#terms">Terms of Use</a></li>
+            <li><a href="#privacy">Privacy Policy</a></li>
+            <li><a href="#disclaimer">Disclaimer</a></li>
+          </ul>
+        </div>
+      </div>
+      <div className="footer-bottom">
+        <p className="copyright">
+          © {new Date().getFullYear()} Regasa. All rights reserved. Made with ❤️ in Ethiopia
+        </p>
+      </div>
+    </footer>
+  );
+
+  // Home page component
+  const HomePage = () => (
+    <div className="App">
+      <div className="hero-section">
+        <div className="hero-content">
+          <span className="category-badge">🇪🇹 Ethiopian Calendar</span>
+          <h1 className="hero-title">Pregnancy Calculator</h1>
+          <p className="hero-description">
+            Calculate your Estimated Due Date (EDD) and Gestational Age (GA) using the Ethiopian calendar.
+            Choose between LMP (Last Menstrual Period) or Ultrasound method for accurate pregnancy tracking.
+          </p>
+        </div>
+      </div>
+
+      <div className="tool-container">
+        <div className="form-group" style={{ marginBottom: '1rem', maxWidth: '400px', margin: '0 auto 2rem' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Mother's Name:</label>
+          <input
+            type="text"
+            value={motherName}
+            onChange={handleNameChange}
+            placeholder="Enter mother's name"
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              border: '1px solid #ddd',
+              borderRadius: '8px',
+              fontSize: '1rem',
+              transition: 'border-color 0.3s ease'
+            }}
+          />
+        </div>
+
+        <div className="method-selector">
+          <button
+            type="button"
+            className={`method-btn ${method === 'lmp' ? 'active' : ''}`}
+            onClick={() => setCalculationMethod('lmp')}
+          >
+            LMP Method
+          </button>
+          <button
+            type="button"
+            className={`method-btn ${method === 'ultrasound' ? 'active' : ''}`}
+            onClick={() => setCalculationMethod('ultrasound-sound')}
+          >
+            Ultrasound Method
+          </button>
+        </div>
+
+        {calculationMethod === 'lmp' ? (
+          <LMPSection onCalculate={calculateEDDandGA} />
+        ) : (
+          <div className="ultrasound-container">
+            <h2 className="tool-title">Calculate from Previous Visit</h2>
+            <p className="tool-subtitle">Enter previous visit date, GA at that visit, and current date to calculate current GA and EDD</p>
+            <UltrasoundInput onCalculate={calculateFromUltrasound} />
+          </div>
+        )}
+        {error && <div className="error-message">{error}</div>}
+
+        {edd && ga && <Results edd={edd} ga={ga} />}
+      </div>
     </div>
+  );
+
+  // Main App component with routing
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<Layout><HomePage /></Layout>} />
+        <Route
+          path="/maternal-health"
+          element={
+            <Layout>
+              <MaternalHealth
+                motherName={motherName}
+                ga={ga}
+                edd={edd}
+              />
+            </Layout>
+          }
+        />
+        <Route
+          path="/vaccination"
+          element={
+            <Layout>
+              <VaccinationCare
+                motherName={motherName}
+                ga={ga}
+              />
+            </Layout>
+          }
+        />
+        <Route
+          path="/anc-schedule"
+          element={
+            <Layout>
+              <ANCSchedule ga={ga} />
+            </Layout>
+          }
+        />
+        <Route
+          path="/danger-signs"
+          element={
+            <Layout>
+              <DangerSigns />
+            </Layout>
+          }
+        />
+        <Route path="*" element={<Layout><HomePage /></Layout>} />
+      </Routes>
+    </Router>
   );
 }
 
