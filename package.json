@@ -2,6 +2,7 @@
   "name": "ethiopian-edd-ga",
   "version": "0.1.0",
   "private": true,
+  "homepage": ".",
   "engines": {
     "node": ">=16.0.0",
     "npm": ">=7.0.0"
