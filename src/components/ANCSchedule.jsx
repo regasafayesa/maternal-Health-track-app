@@ -11,144 +11,172 @@ import "./ANCSchedule.css";
 export default function ANCSchedule({ ga, onBack, facilityContacts = [] }) {
   const STORAGE_KEY = "anc_schedule_progress_v1";
 
-  // canonical WHO 8-contact schedule (enhanced)
+  // canonical WHO 8-contact schedule (enhanced & more specific)
   const ancContacts = useMemo(
     () => [
       {
         id: 1,
         week: 12,
-        title: "Contact 1",
+        title: "Contact 1 — Early ANC (Booking visit)",
         weekRange: "≤ 12 weeks",
         whatHappens: [
-          "Confirm pregnancy & accurate dating",
-          "Medical & obstetric history",
-          "Baseline labs: Hb, HIV, syphilis, blood group",
-          "First physical exam (including BP)"
+          "Confirm pregnancy and obtain accurate gestational age (LMP + dating ultrasound if available)",
+          "Full medical, obstetric, family and social history (including previous CS, complications)",
+          "Baseline physical exam: weight, height, BMI, blood pressure, general exam",
+          "Baseline laboratory tests: Hb/complete blood count, HIV test, syphilis serology (RPR/TPHA), blood group & Rhesus",
+          "Urinalysis (dipstick) for protein & infection; urine culture if indicated",
+          "Assess for malaria, TB, hepatitis B (if local guidelines indicate)",
+          "Counselling on early pregnancy nutrition (folic acid), smoking/alcohol avoidance, and danger signs",
+          "Issue or start routine supplements: iron–folic acid (IFA), folate especially in first trimester"
         ],
         whatMotherMustDo: [
-          "Attend early (before 12 weeks)",
-          "Bring ID/clinic card and any meds",
-          "Start iron–folic acid (IFA) supplementation"
+          "Attend as soon as pregnancy is suspected or before 12 weeks if possible",
+          "Bring ID/clinic card, any existing medical records, and list of medications",
+          "Bring partner/family if needing support or consent for tests (if recommended locally)",
+          "Start taking prescribed IFA/folic acid daily and follow nutrition advice",
+          "Note and report any bleeding, severe abdominal pain or fever immediately"
         ],
-        whatToBring: ["ID / clinic card", "List of medicines/allergies", "Previous records"]
+        whatToBring: [
+          "National ID / clinic card",
+          "Any prior medical or obstetric records",
+          "List of current medications and allergies",
+          "Questions to ask provider (e.g., screening tests, vaccination plan)"
+        ]
       },
       {
         id: 2,
         week: 20,
-        title: "Contact 2",
+        title: "Contact 2 — Mid 2nd Trimester",
         weekRange: "20 weeks",
         whatHappens: [
-          "Blood pressure & urine protein check",
-          "Fetal growth assessment & heartbeat",
-          "Counseling on nutrition and danger signs"
+          "Measure blood pressure, weight and fundal height",
+          "Fetal growth assessment; auscultate fetal heartbeat",
+          "Urine dipstick for protein and signs of infection",
+          "Repeat/confirm any baseline lab results or follow-up on abnormal results",
+          "Ultrasound if not done earlier or to check anatomy/growth (if available)",
+          "Counsel on danger signs, fetal movement monitoring, and nutrition"
         ],
         whatMotherMustDo: [
-          "Continue IFA and nutrition advice",
-          "Report any bleeding or reduced fetal movement",
-          "Ask about screening results"
+          "Continue IFA and balanced diet with iron-rich foods",
+          "Monitor fetal movements from 20 weeks and report decreased movements",
+          "Discuss test results and ask about any follow-up appointments needed",
+          "Avoid heavy physical work and know emergency transport options"
         ],
-        whatToBring: ["Any ultrasound reports", "Questions for provider"]
+        whatToBring: ["Any ultrasound reports, prior lab results, and a list of symptoms/questions"]
       },
       {
         id: 3,
         week: 26,
-        title: "Contact 3",
-        weekRange: "26 weeks",
+        title: "Contact 3 — Late 2nd / early 3rd Trimester",
+        weekRange: "24–28 weeks",
         whatHappens: [
-          "Repeat anemia screening & treat as needed",
-          "Fetal wellbeing check",
-          "Update birth preparedness plan"
+          "Repeat Hb to screen for anemia; start/titrate iron therapy if required",
+          "Screen for gestational diabetes mellitus (GDM) as per local protocol (usually 24–28 weeks)",
+          "Assess fetal growth & wellbeing; BP check for hypertensive disorders",
+          "Update or make a birth preparedness and complication readiness plan",
+          "Counselling on breastfeeding, birth location and cord care education"
         ],
         whatMotherMustDo: [
-          "Maintain balanced diet",
-          "Attend even if feeling well",
-          "Discuss mobility and work safety"
+          "Attend screening tests (GDM and Hb) even if feeling well",
+          "Discuss and update birth preparedness plan with family",
+          "Follow dietary advice for anemia and GDM if diagnosed",
+          "Plan or confirm transport and finances for delivery"
         ],
-        whatToBring: ["List of symptoms to discuss"]
+        whatToBring: ["Previous test results, birth plan notes, list of medications"]
       },
       {
         id: 4,
         week: 30,
-        title: "Contact 4",
+        title: "Contact 4 — Early 3rd Trimester",
         weekRange: "30 weeks",
         whatHappens: [
-          "BP, weight & fetal growth assessment",
-          "Counseling on signs of labor & referral plan"
+          "BP, weight, fundal height & fetal position assessment",
+          "Urine dipstick and repeat screening for protein if indicated",
+          "Assess for symptoms/signs of pre-eclampsia and other complications",
+          "Provide counselling on labour signs, when to present to facility, and emergency contact details",
+          "Offer tetanus immunization if national schedule requires and not already completed"
         ],
         whatMotherMustDo: [
-          "Start active birth preparedness",
-          "Identify facility & transport",
-          "Prepare essential items for delivery"
+          "Start actively preparing bag for delivery and confirm facility choice",
+          "Ensure transport arrangements and emergency contact list are ready",
+          "Reduce strenuous activity and observe fetal movements daily",
+          "Discuss pain relief, preferred birth companion and consent preferences with provider"
         ],
-        whatToBring: ["Phone & charger", "Transport plan written down"]
+        whatToBring: ["Transport plan, phone and charger, list of emergency contacts, clinic card"]
       },
       {
         id: 5,
         week: 34,
-        title: "Contact 5",
+        title: "Contact 5 — Late 3rd Trimester (security & readiness)",
         weekRange: "34 weeks",
         whatHappens: [
-          "Assess fetal position & wellbeing",
-          "Screen for late complications (e.g., preeclampsia)"
+          "Assess fetal position (presentation) and wellbeing",
+          "BP and urine checks repeated to screen for late-onset pre-eclampsia",
+          "Screen for signs of infection and assess fetal growth again",
+          "Review and finalize birth preparedness plan and newborn care counseling"
         ],
         whatMotherMustDo: [
-          "Finalize birth plan",
-          "Limit heavy lifting & rest more",
-          "Pack essential delivery items"
+          "Finalise plans for childcare, transport & finances for delivery",
+          "Limit heavy lifting, increase rest, and attend facility promptly if any concerns",
+          "Pack delivery bag (mother and baby essentials) and keep documents ready"
         ],
-        whatToBring: ["Packed delivery bag checklist"]
+        whatToBring: ["Packed delivery bag checklist, clinic card, ID"]
       },
       {
         id: 6,
         week: 36,
-        title: "Contact 6",
+        title: "Contact 6 — Near-term check",
         weekRange: "36 weeks",
         whatHappens: [
-          "Fetal movement & wellbeing assessment",
-          "BP & urine check; counseling on labor signs"
+          "Assess fetal wellbeing, presentation and fetal heart rate",
+          "BP & urine testing for pre-eclampsia; palpation to confirm position",
+          "Counselling about signs of labour, rupture of membranes, and timing to present",
+          "Confirm readiness for facility delivery and reinforce danger signs"
         ],
         whatMotherMustDo: [
-          "Monitor fetal movement daily",
-          "Stay close to your chosen facility",
-          "Report early labor or membrane rupture"
+          "Monitor fetal movement daily and contact facility if reduced movement",
+          "Stay near your chosen health facility if possible",
+          "Ensure phone is charged and transport arrangements are available"
         ],
-        whatToBring: ["Emergency contacts & transport info"]
+        whatToBring: ["Emergency contacts, transport details, packed bag"]
       },
       {
         id: 7,
         week: 38,
-        title: "Contact 7",
+        title: "Contact 7 — Term visit",
         weekRange: "38 weeks",
         whatHappens: [
-          "Final fetal wellbeing check",
-          "Confirm readiness for delivery"
+          "Final fetal wellbeing check and confirm readiness for labour",
+          "Re-check BP, urine and review any outstanding issues",
+          "Discuss labour onset, induction criteria and post-term plan if required"
         ],
         whatMotherMustDo: [
-          "Be ready for delivery anytime",
-          "Keep emergency phone numbers available"
+          "Be ready to travel to facility at first signs of labour",
+          "Keep clinic card and ID handy and inform birth companion of plan",
+          "Report any bleeding, severe pain or rupture of membranes immediately"
         ],
-        whatToBring: ["Clinic card & ID"]
+        whatToBring: ["Clinic card, ID, delivery bag, transport money"]
       },
       {
         id: 8,
         week: 40,
-        title: "Contact 8",
-        weekRange: "40 weeks",
+        title: "Contact 8 — Delivery planning / Post-term decision",
+        weekRange: "40 weeks (or earlier if labour signs)",
         whatHappens: [
-          "Final assessment & decision on timing of delivery",
-          "Plan for induction if going beyond due date"
+          "Final assessment and shared decision-making on timing of delivery vs. induction if beyond due date",
+          "Assess maternal and fetal status; consider referral for obstetric interventions if indicated",
+          "Counsel on immediate newborn care, breastfeeding initiation, and postpartum follow-up schedule"
         ],
         whatMotherMustDo: [
-          "Go to facility if labor begins",
-          "Do not delay beyond recommended date",
-          "Follow provider instructions"
+          "Present to facility promptly if labour begins or if membranes rupture",
+          "Follow provider advice regarding induction or continued monitoring if post-term",
+          "Plan for immediate postpartum care (mother and newborn) and arrange follow-up visit"
         ],
-        whatToBring: ["Everything packed and ready"]
+        whatToBring: ["Everything packed and ready: ID, clinic card, delivery bag, phone & charger"]
       }
     ],
     []
   );
-
   // local progress state (completed contacts + notes)
   const [progress, setProgress] = useState(() => {
     try {

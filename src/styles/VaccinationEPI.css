@@ -1,0 +1,215 @@
+/* VaccinationEPI.css
+   Styles for the VaccinationEPI React component.
+   NOTE: Add class="epi-container" to the root div of the component (replace inline styles),
+   and add the class names shown below to elements where applicable (vaccine list items already
+   targeted by element structure but it's best to apply .vaccine-card to each <li>).
+*/
+
+/* Layout & container */
+.epi-container {
+  padding: 16px;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  color: #222;
+  background: #fff;
+}
+
+/* Headings & intro */
+.epi-container h2 {
+  font-size: 1.5rem;
+  margin: 0 0 6px 0;
+  font-weight: 600;
+}
+.epi-container h3 {
+  font-size: 1.125rem;
+  margin: 12px 0 8px 0;
+  font-weight: 550;
+}
+.epi-container p.lead {
+  margin: 6px 0 12px 0;
+  color: #555;
+  font-size: 0.95rem;
+}
+
+/* Sections */
+.epi-section {
+  margin-top: 12px;
+}
+
+/* Vaccine list and cards */
+.vaccine-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.vaccine-card {
+  border: 1px solid #e6e6e6;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(18,24,33,0.04);
+  background: #ffffff;
+  display: block;
+}
+.vaccine-card .title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.vaccine-card .vaccine-name {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.vaccine-card .meta {
+  font-size: 0.92rem;
+  color: #333;
+  margin-top: 6px;
+}
+.vaccine-card .route-site {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+/* Controls row inside each card */
+.vaccine-card .controls {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Buttons */
+.btn {
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn:focus { outline: 3px solid rgba(37,99,235,0.16); outline-offset: 2px; }
+
+/* Primary / destructive variants */
+.btn-primary {
+  background: #2563eb;
+  color: #fff;
+}
+.btn-ghost {
+  background: transparent;
+  color: #2563eb;
+  border: 1px solid #e6f0ff;
+}
+.btn-danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+/* Inputs (datetime-local) */
+.epi-container input[type="datetime-local"],
+.epi-container input[type="text"],
+.epi-container input[type="number"],
+.epi-container textarea,
+.epi-container select {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  background: #fff;
+}
+.epi-container input[type="datetime-local"] {
+  min-width: 200px;
+}
+
+/* Status indicators */
+.status-given {
+  color: #065f46; /* dark green */
+  background: rgba(16,185,129,0.06);
+  padding: 6px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  font-size: 0.88rem;
+}
+.status-missed {
+  color: #7f1d1d;
+  background: rgba(220,38,38,0.06);
+  padding: 6px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  font-size: 0.88rem;
+}
+.status-notgiven {
+  color: #6b7280;
+  font-size: 0.88rem;
+}
+
+/* Growth list */
+.growth-list {
+  margin-top: 8px;
+  border-top: 1px dashed #eee;
+  padding-top: 8px;
+}
+.growth-item {
+  font-size: 0.92rem;
+  padding: 6px 0;
+  border-bottom: 1px solid #fafafa;
+}
+
+/* Vitamin A / Deworming note box */
+.note-box {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fbfbff;
+  border: 1px solid #eef2ff;
+  color: #333;
+  font-size: 0.92rem;
+}
+
+/* Monitoring controls */
+.monitor-controls { margin-top: 10px; display:flex; gap: 8px; align-items:center; flex-wrap:wrap; }
+
+/* Export / common action area */
+.actions-row {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Developer pre block */
+details pre {
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  padding: 10px;
+  border-radius: 6px;
+  max-height: 300px;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+  font-size: 0.88rem;
+}
+
+/* Small text helpers */
+.small-muted { font-size: 0.86rem; color: #6b7280; }
+
+/* Responsive tweaks */
+@media (max-width: 680px) {
+  .vaccine-card .title-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .epi-container input[type="datetime-local"] { min-width: 100%; }
+}
+
+/* Accessibility */
+.epi-container .sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

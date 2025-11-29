@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
+/* New imports: the two modules you asked to add */
+import PostnatalCare from './components/PostnatalCare';
+import VaccinationEPI from './components/vaccination/VaccinationEPI';
 import LMPSection from './components/LMPSection';
 import UltrasoundInput from './components/UltrasoundInput';
 import Results from './components/Results';
@@ -334,6 +337,18 @@ function App() {
             >
               Danger Signs
             </Link>
+            <Link
+              to="/postnatal-care"
+              className={`nav-link ${path.startsWith('/postnatal-care') ? 'active' : ''}`}
+            >
+              Postnatal Care
+            </Link>
+            <Link
+              to="/vaccination-epi"
+              className={`nav-link ${path.startsWith('/vaccination-epi') ? 'active' : ''}`}
+            >
+              Vaccination Epi
+            </Link>
           </div>
         </div>
       </nav>
@@ -380,15 +395,7 @@ function App() {
             <li><span className="detail-label">Name:</span> Regasa Feyisa</li>
             <li><span className="detail-label">Email:</span> <a href="mailto:regasafeyisa522@gmail.com">regasafeyisa522@gmail.com</a></li>
             <li><span className="detail-label">Phone:</span> <a href="tel:0900657025">0900657025</a></li>
-            <li><span className="detail-label">Address:</span> Burayu Oromia Ethiopia</li>
-          </ul>
-        </div>
-        <div className="footer-section">
-          <h4 className="footer-heading">Legal</h4>
-          <ul className="footer-links">
-            <li><a href="#terms">Terms of Use</a></li>
-            <li><a href="#privacy">Privacy Policy</a></li>
-            <li><a href="#disclaimer">Disclaimer</a></li>
+            <li><span className="detail-label">Address:</span>Shegar Administration Burayu Sub-city</li>
           </ul>
         </div>
       </div>
@@ -507,6 +514,22 @@ function App() {
           element={
             <Layout>
               <DangerSigns />
+            </Layout>
+          }
+        />
+        <Route
+          path="/postnatal-care"
+          element={
+            <Layout>
+              <PostnatalCare />
+            </Layout>
+          }
+        />
+        <Route
+          path="/vaccination-epi"
+          element={
+            <Layout>
+              <VaccinationEPI />
             </Layout>
           }
         />

@@ -1,0 +1,196 @@
+/* PostnatalCare.css
+   Styles for PostnatalCare.jsx
+   Lightweight, responsive, accessible — no Tailwind required.
+*/
+
+/* Theme tokens */
+:root{
+  --bg: #f7f8fb;
+  --card: #ffffff;
+  --muted: #6b7280;
+  --accent: #2563eb;      /* blue-600 */
+  --danger: #dc2626;      /* red-600 */
+  --success-bg: #ecfdf5;  /* green-50 */
+  --border: #e6e9ef;
+  --shadow: 0 4px 10px rgba(16,24,40,0.06);
+  --radius: 10px;
+  --max-width: 1024px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+/* Page layout */
+.pnc-root{
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 16px;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: #111827;
+  box-sizing: border-box;
+}
+
+/* Header */
+.pnc-header .pnc-title{
+  margin: 0 0 6px 0;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+.pnc-header .pnc-subtitle{
+  margin: 0;
+  color: var(--muted);
+  font-size: 0. nine rem;
+}
+
+/* Grid layout: 2 columns on medium and up */
+.pnc-grid{
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 820px){
+  .pnc-grid{ grid-template-columns: 1fr 380px; }
+}
+
+/* Card base */
+.pnc-visits,
+.pnc-reference{
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  padding: 16px;
+}
+
+/* Visits list */
+.pnc-visits-list{ list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pnc-visit{
+  border-radius: 8px;
+  padding: 12px;
+  background: linear-gradient(180deg, rgba(255,255,255,1), rgba(250,250,252,1));
+  border: 1px solid rgba(230,233,239,0.9);
+}
+
+/* Visit header */
+.pnc-visit-header{ display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pnc-visit-header .font-semibold{ font-weight: 600; }
+.pnc-visit .text-sm{ font-size: 0. nine rem; color: var(--muted); }
+
+/* Appointment controls */
+.pnc-appointment{ text-align: right; min-width: 170px; }
+.pnc-appointment input[type="datetime-local"]{
+  margin-top: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 0. nine rem;
+  box-sizing: border-box;
+  background: #fff;
+}
+.pnc-appointment .text-xs{ font-size: 0. eight rem; color: var(--muted); margin-top: 6px; }
+
+/* Checklist groups */
+.pnc-checklist-group{ margin-top: 8px; }
+.pnc-checklist-title{ font-size: 0. nine rem; font-weight: 600; margin-bottom: 6px; color: #111827; }
+.pnc-checklist-items{ display: grid; gap: 6px; }
+
+/* Checklist item */
+.pnc-checklist-item{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, transform 0.08s ease;
+  border: 1px solid transparent;
+}
+.pnc-checklist-item:hover{ transform: translateY(-1px); }
+.pnc-checklist-item input[type="checkbox"]{
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 0;
+}
+.pnc-checklist-text{ font-size: 0. nine rem; color: #111827; }
+
+/* Done state */
+.pnc-checklist-item.done{
+  background: var(--success-bg);
+  border-color: rgba(34,197,94,0.12);
+}
+
+/* Buttons and actions */
+.pnc-actions{ display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.pnc-btn{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 0. nine rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+  background: #fff;
+}
+.pnc-btn:active{ transform: translateY(1px); }
+.pnc-btn:focus{ outline: 3px solid rgba(37,99,235,0.15); outline-offset: 2px; }
+
+/* Primary / danger */
+.pnc-btn-primary{
+  background: var(--accent);
+  color: white;
+  border-color: rgba(37,99,235,0.9);
+  box-shadow: 0 6px 12px rgba(37,99,235,0.08);
+}
+.pnc-btn-primary:hover{ filter: brightness(0.98); }
+.pnc-btn-danger{
+  background: var(--danger);
+  color: white;
+  border-color: rgba(220,38,38,0.9);
+  box-shadow: 0 6px 12px rgba(220,38,38,0.06);
+}
+.pnc-btn-danger:hover{ filter: brightness(0.98); }
+
+/* Reference / lists inside aside */
+.pnc-reference h3{ margin: 0 0 6px 0; font-size: 0. nine rem; }
+.pnc-reference ul{ margin: 6px 0 0 0; padding-left: 18px; color: #374151; }
+.pnc-reference li{ margin-bottom: 6px; font-size: 0. nine rem; }
+
+/* Footer / developer JSON */
+.pnc-footer details{
+  border-radius: 8px;
+  padding: 10px;
+  background: #fbfbfd;
+  border: 1px solid rgba(230,233,239,0.9);
+}
+.pnc-footer pre{
+  margin: 8px 0 0 0;
+  padding: 10px;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow: auto;
+  max-height: 240px;
+}
+
+/* Small screens adjustments */
+@media (max-width: 520px){
+  .pnc-appointment{ text-align: left; min-width: auto; margin-top: 10px; }
+  .pnc-visit-header{ flex-direction: column; align-items: stretch; gap: 8px; }
+  .pnc-grid{ gap: 16px; }
+}
+
+/* Accessibility: focus styles for interactive labels (checkbox wrappers) */
+.pnc-checklist-item:focus-within{
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.10);
+  outline: none;
+}
+
+/* Utility small text sizes used in component */
+.text-sm{ font-size: 0. nine rem; color: var(--muted); }
+.text-xs{ font-size: 0. eight rem; color: var(--muted); }

@@ -1,284 +1,297 @@
-import React, { useState, useEffect } from 'react';
-import { toEthiopian, toGregorian } from 'ethiopian-date'; // <-- toGregorian is required
+import React, { useState, useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
+import { toEthiopian, toGregorian } from 'ethiopian-date';
 import { getMaxEthiopianDay } from '../utils/ethiopianDate';
 import '../styles/UltrasoundStyles.css';
 
-export default function UltrasoundInput({ onCalculate }) {
+// Merged & fixed component (no hour/minute inputs; GA hours removed)
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+const parseNumber = (value, fallback = null) => {
+  if (value === '' || value === null || value === undefined) return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const addDays = (date, days) => new Date(date.getTime() + Math.round(days * MS_PER_DAY));
+
+export default function UltrasoundSection({ onCalculate }) {
   const [previousVisitDate, setPreviousVisitDate] = useState({ year: '', month: '', day: '' });
-  const [previousVisitTime, setPreviousVisitTime] = useState({ hour: '', minute: '' }); // new
-  const [previousGA, setPreviousGA] = useState({ weeks: '', days: '' , hours: ''}); // optional hours
+  const [previousGA, setPreviousGA] = useState({ weeks: '', days: '' });
   const [currentDate, setCurrentDate] = useState({ year: '', month: '', day: '' });
   const [useToday, setUseToday] = useState(true);
-  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const parseNumber = (value) => {
-    const parsed = parseInt(value, 10);
-    return Number.isNaN(parsed) ? null : parsed;
-  };
+  // Prevent repeating identical calculations
+  const lastCalcHash = useRef(null);
 
-  const getMaxDayFor = (date) => {
-    const monthNum = parseNumber(date.month);
-    if (monthNum == null) return 30; // default
-    const yearNum = parseNumber(date.year);
+  // Helper: get max Ethiopian day for a month/year pair
+  const getMaxDayFor = (dateState) => {
+    const monthNum = parseNumber(dateState.month);
+    if (monthNum == null) return 30;
+    const yearNum = parseNumber(dateState.year);
     return getMaxEthiopianDay(monthNum, yearNum ?? undefined);
   };
 
-  const getDateStateHelpers = (dateType) => {
-    if (dateType === 'previous') {
-      return {
-        state: previousVisitDate,
-        setter: setPreviousVisitDate
-      };
-    }
-    return {
-      state: currentDate,
-      setter: setCurrentDate
-    };
-  };
-
-  // Set today's date in Ethiopian calendar on mount (and when useToday toggles)
+  // Sync current date to today when useToday is enabled
   useEffect(() => {
-    if (useToday) {
-      const today = new Date();
-      const todayEthiopian = toEthiopian(today.getFullYear(), today.getMonth() + 1, today.getDate());
-      setCurrentDate({
-        year: String(todayEthiopian[0]),
-        month: String(todayEthiopian[1]),
-        day: String(todayEthiopian[2])
-      });
-    }
+    if (!useToday) return;
+    const today = new Date();
+    const [ey, em, ed] = toEthiopian(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    setCurrentDate({ year: String(ey), month: String(em), day: String(ed) });
   }, [useToday]);
 
-  const handleDateChange = (dateType, field, value) => {
-    const { state, setter } = getDateStateHelpers(dateType);
-    let isValid = false;
-    const numericValue = parseInt(value, 10);
+  // Clamp days when month/year changes for prev/current date
+  useEffect(() => {
+    const maxDay = getMaxDayFor(previousVisitDate);
+    const dayNum = parseNumber(previousVisitDate.day);
+    if (dayNum != null && dayNum > maxDay) {
+      setPreviousVisitDate(prev => ({ ...prev, day: String(maxDay) }));
+    }
+  }, [previousVisitDate.month, previousVisitDate.year]);
+  
+  useEffect(() => {
+    const maxDay = getMaxDayFor(currentDate);
+    const dayNum = parseNumber(currentDate.day);
+    if (dayNum != null && dayNum > maxDay) {
+      setCurrentDate(prev => ({ ...prev, day: String(maxDay) }));
+    }
+  }, [currentDate.month, currentDate.year]);
 
+  const handleDateChange = (which, field, value) => {
+    // which: 'previous' | 'current'
+    const setter = which === 'previous' ? setPreviousVisitDate : setCurrentDate;
+    const state = which === 'previous' ? previousVisitDate : currentDate;
+
+    // allow clearing and numeric strings only
+    const str = value === undefined || value === null ? '' : String(value);
+    if (str === '') {
+      setter(prev => ({ ...prev, [field]: '' }));
+      return;
+    }
+
+    if (!/^\d+$/.test(str)) return; // block non-digits
+
+    const num = parseInt(str, 10);
+
+    // validate
     if (field === 'month') {
-      isValid = value === '' || (!Number.isNaN(numericValue) && numericValue >= 1 && numericValue <= 13);
+      if (num < 1 || num > 13) return;
     } else if (field === 'year') {
-      isValid = value === '' || (!Number.isNaN(numericValue) && numericValue > 0);
+      if (num <= 0) return;
     } else if (field === 'day') {
       const maxDay = getMaxDayFor(state);
-      isValid = value === '' || (!Number.isNaN(numericValue) && numericValue >= 1 && numericValue <= maxDay);
+      if (num < 1 || num > maxDay) return;
     }
 
-    if (!isValid) return;
-
-    let nextState = { ...state, [field]: value };
-
-    if ((field === 'month' || field === 'year') && nextState.day !== '') {
-      const dayNum = parseNumber(nextState.day);
-      const maxDay = getMaxDayFor(nextState);
-      if (dayNum && dayNum > maxDay) {
-        nextState = { ...nextState, day: '' };
+    // update
+    setter(prev => {
+      const next = { ...prev, [field]: String(num) };
+      // if month/year changed, clamp the day to the new max (better UX than blanking)
+      if ((field === 'month' || field === 'year') && prev.day !== '') {
+        const dayNum = parseNumber(prev.day);
+        const maxDay = getMaxDayFor(next);
+        if (dayNum != null && dayNum > maxDay) next.day = String(maxDay);
       }
-    }
-
-    setter(nextState);
+      return next;
+    });
   };
 
   const handleGAChange = (field, value) => {
+    const str = value === '' || value == null ? '' : String(value);
+    if (str === '') {
+      setPreviousGA(prev => ({ ...prev, [field]: '' }));
+      return;
+    }
+    if (!/^\d+$/.test(str)) return;
+    const n = parseInt(str, 10);
     if (field === 'weeks') {
-      if (value === '' || (!isNaN(value) && parseInt(value, 10) >= 0 && parseInt(value, 10) <= 42)) {
-        setPreviousGA({ ...previousGA, weeks: value });
-      }
+      if (n < 0 || n > 42) return;
     } else if (field === 'days') {
-      if (value === '' || (!isNaN(value) && parseInt(value, 10) >= 0 && parseInt(value, 10) < 7)) {
-        setPreviousGA({ ...previousGA, days: value });
-      }
-    } else if (field === 'hours') {
-      if (value === '' || (!isNaN(value) && parseInt(value, 10) >= 0 && parseInt(value, 10) < 24)) {
-        setPreviousGA({ ...previousGA, hours: value });
-      }
+      if (n < 0 || n >= 7) return;
     }
-  };
-
-  const handleTimeChange = (field, value) => {
-    const numericValue = value === '' ? '' : parseInt(value, 10);
-    if (field === 'hour') {
-      if (value === '' || (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 23)) {
-        setPreviousVisitTime({ ...previousVisitTime, hour: value });
-      }
-    } else if (field === 'minute') {
-      if (value === '' || (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 59)) {
-        setPreviousVisitTime({ ...previousVisitTime, minute: value });
-      }
-    }
+    setPreviousGA(prev => ({ ...prev, [field]: String(n) }));
   };
 
   const handleUseTodayChange = (e) => {
-    setUseToday(e.target.checked);
-    if (e.target.checked) {
+    const checked = !!e.target.checked;
+    setUseToday(checked);
+    if (checked) {
       const today = new Date();
-      const todayEthiopian = toEthiopian(today.getFullYear(), today.getMonth() + 1, today.getDate());
-      setCurrentDate({
-        year: String(todayEthiopian[0]),
-        month: String(todayEthiopian[1]),
-        day: String(todayEthiopian[2])
-      });
+      const [ey, em, ed] = toEthiopian(today.getFullYear(), today.getMonth() + 1, today.getDate());
+      setCurrentDate({ year: String(ey), month: String(em), day: String(ed) });
     }
   };
 
-  // helper to add days
-  const addDays = (date, days) => {
-    return new Date(date.getTime() + Math.round(days * MS_PER_DAY));
+  const hashInputs = (payload) => {
+    try {
+      return JSON.stringify(payload);
+    } catch (e) {
+      return String(Date.now());
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
-    // parse previous visit date
-    const prevYear = parseNumber(previousVisitDate.year);
-    const prevMonth = parseNumber(previousVisitDate.month);
-    const prevDay = parseNumber(previousVisitDate.day);
-
-    // parse previous time (optional — default to 0:0)
-    const prevHour = parseNumber(previousVisitTime.hour) ?? 0;
-    const prevMinute = parseNumber(previousVisitTime.minute) ?? 0;
-
-    // parse previous GA
-    const prevWeeks = parseNumber(previousGA.weeks);
-    const prevDays = parseNumber(previousGA.days);
-    const prevHoursGA = parseNumber(previousGA.hours) ?? 0;
-
-    // parse current date
-    const currYear = parseNumber(currentDate.year);
-    const currMonth = parseNumber(currentDate.month);
-    const currDay = parseNumber(currentDate.day);
-
-    // basic validation
-    if ([prevYear, prevMonth, prevDay].some((v) => v == null)) {
-      alert('Please enter a full previous visit date (Ethiopian year, month, day).');
-      return;
-    }
-    if (prevWeeks == null || prevDays == null) {
-      alert('Please enter the gestational age at previous visit (weeks and days).');
-      return;
-    }
-    if ([currYear, currMonth, currDay].some((v) => v == null)) {
-      alert('Please enter the current date (or check "Use today").');
-      return;
-    }
-
-    // Convert previous visit Ethiopian -> Gregorian (expects numeric ints)
-    let prevGregorianArr;
     try {
-      prevGregorianArr = toGregorian(prevYear, prevMonth, prevDay); // returns [gy, gm, gd]
-      if (!Array.isArray(prevGregorianArr) || prevGregorianArr.length < 3) {
-        throw new Error('toGregorian returned unexpected value');
+      const prevYear = parseNumber(previousVisitDate.year);
+      const prevMonth = parseNumber(previousVisitDate.month);
+      const prevDay = parseNumber(previousVisitDate.day);
+      // hours/minutes removed; default to 0
+      const prevHour = 0;
+      const prevMinute = 0;
+
+      const prevWeeks = parseNumber(previousGA.weeks);
+      const prevDays = parseNumber(previousGA.days);
+      const prevHoursGA = 0; // removed, not used
+
+      const currYear = parseNumber(currentDate.year);
+      const currMonth = parseNumber(currentDate.month);
+      const currDay = parseNumber(currentDate.day);
+
+      // basic validation
+      if ([prevYear, prevMonth, prevDay].some(v => v == null)) {
+        alert('Please enter a full previous visit date (Ethiopian year, month, day).');
+        return;
       }
-    } catch (err) {
-      alert('Error converting previous Ethiopian date to Gregorian. Check the date values.');
-      console.error(err);
-      return;
-    }
-
-    const [pGy, pGm, pGd] = prevGregorianArr.map((n) => parseInt(n, 10));
-    const prevVisitDateObj = new Date(pGy, pGm - 1, pGd, prevHour, prevMinute, 0);
-
-    // total GA in days (include optional hours fraction)
-    const totalPrevGADays = (prevWeeks * 7) + prevDays + (prevHoursGA / 24);
-
-    // LMP = previous visit datetime - gestational age at that time
-    const lmpDateObj = addDays(prevVisitDateObj, -totalPrevGADays);
-
-    // EDD = LMP + 280 days
-    const eddDateObj = addDays(lmpDateObj, 280);
-
-    // current date -> convert to Gregorian
-    let currGregorianArr;
-    try {
-      currGregorianArr = toGregorian(currYear, currMonth, currDay);
-      if (!Array.isArray(currGregorianArr) || currGregorianArr.length < 3) {
-        throw new Error('toGregorian returned unexpected value for current date');
+      if (prevWeeks == null || prevDays == null) {
+        alert('Please enter the gestational age at previous visit (weeks and days).');
+        return;
       }
-    } catch (err) {
-      alert('Error converting current Ethiopian date to Gregorian. Check the date values.');
-      console.error(err);
-      return;
-    }
-    const [cGy, cGm, cGd] = currGregorianArr.map((n) => parseInt(n, 10));
-    const currDateObj = new Date(cGy, cGm - 1, cGd, 0, 0, 0);
+      if ([currYear, currMonth, currDay].some(v => v == null)) {
+        alert('Please enter the current date (or check "Use today").');
+        return;
+      }
 
-    // compute current GA = difference between current date and LMP
-    const diffMs = currDateObj.getTime() - lmpDateObj.getTime();
-    const diffDaysFloat = diffMs / MS_PER_DAY;
-    const diffDays = Math.floor(diffDaysFloat);
-    const currGAWeeks = Math.floor(diffDays / 7);
-    const currGADays = diffDays % 7;
+      const inputHashPayload = {
+        prev: { year: prevYear, month: prevMonth, day: prevDay, hour: prevHour, minute: prevMinute },
+        ga: { weeks: prevWeeks, days: prevDays, hours: prevHoursGA },
+        curr: { year: currYear, month: currMonth, day: currDay }
+      };
 
-    // Build Ethiopian representations of LMP and EDD
-    const lmpEthiopian = toEthiopian(lmpDateObj.getFullYear(), lmpDateObj.getMonth() + 1, lmpDateObj.getDate());
-    const eddEthiopian = toEthiopian(eddDateObj.getFullYear(), eddDateObj.getMonth() + 1, eddDateObj.getDate());
+      const inputHash = hashInputs(inputHashPayload);
+      if (lastCalcHash.current && lastCalcHash.current === inputHash) {
+        alert('This exact input was already calculated. Results are unchanged.');
+        return;
+      }
 
-    // Prepare result object
-    const result = {
-      previousVisit: {
-        ethiopian: { year: prevYear, month: prevMonth, day: prevDay },
-        time: { hour: prevHour, minute: prevMinute },
-        gregorian: { year: pGy, month: pGm, day: pGd, dateObj: prevVisitDateObj.toISOString() }
-      },
-      previousGA: { weeks: prevWeeks, days: prevDays, hours: prevHoursGA },
-      lmp: {
-        gregorian: {
-          year: lmpDateObj.getFullYear(),
-          month: lmpDateObj.getMonth() + 1,
-          day: lmpDateObj.getDate(),
-          time: { hour: lmpDateObj.getHours(), minute: lmpDateObj.getMinutes() },
-          dateObjISO: lmpDateObj.toISOString()
+      // Convert previous -> Gregorian
+      let prevGregorianArr;
+      try {
+        prevGregorianArr = toGregorian(prevYear, prevMonth, prevDay);
+        if (!Array.isArray(prevGregorianArr) || prevGregorianArr.length < 3) throw new Error('Invalid conversion');
+      } catch (err) {
+        console.error(err);
+        alert('Error converting previous Ethiopian date to Gregorian. Check the date values.');
+        return;
+      }
+      const [pGy, pGm, pGd] = prevGregorianArr.map(n => parseInt(n, 10));
+      const prevVisitDateObj = new Date(pGy, pGm - 1, pGd, prevHour, prevMinute, 0);
+
+      // Convert current -> Gregorian (early) and validate ordering
+      let currGregorianArr;
+      try {
+        currGregorianArr = toGregorian(currYear, currMonth, currDay);
+        if (!Array.isArray(currGregorianArr) || currGregorianArr.length < 3) throw new Error('Invalid conversion');
+      } catch (err) {
+        console.error(err);
+        alert('Error converting current Ethiopian date to Gregorian. Check the date values.');
+        return;
+      }
+      const [cGy, cGm, cGd] = currGregorianArr.map(n => parseInt(n, 10));
+      const currDateObj = new Date(cGy, cGm - 1, cGd, 0, 0, 0);
+
+      if (prevVisitDateObj.getTime() > currDateObj.getTime()) {
+        alert('Previous visit datetime cannot be after the current date.');
+        return;
+      }
+
+      // LMP, EDD, current GA
+      const totalPrevGADays = (prevWeeks * 7) + prevDays; // hours removed
+      const lmpDateObj = addDays(prevVisitDateObj, -totalPrevGADays);
+      const eddDateObj = addDays(lmpDateObj, 280);
+
+      const diffMs = currDateObj.getTime() - lmpDateObj.getTime();
+      const diffDays = Math.max(0, Math.floor(diffMs / MS_PER_DAY));
+      const currGAWeeks = Math.floor(diffDays / 7);
+      const currGADays = diffDays % 7;
+
+      const lmpEthiopian = toEthiopian(lmpDateObj.getFullYear(), lmpDateObj.getMonth() + 1, lmpDateObj.getDate());
+      const eddEthiopian = toEthiopian(eddDateObj.getFullYear(), eddDateObj.getMonth() + 1, eddDateObj.getDate());
+
+      const result = {
+        previousVisit: {
+          ethiopian: { year: prevYear, month: prevMonth, day: prevDay },
+          time: { hour: prevHour, minute: prevMinute },
+          gregorian: { year: pGy, month: pGm, day: pGd, iso: prevVisitDateObj.toISOString() }
         },
-        ethiopian: { year: lmpEthiopian[0], month: lmpEthiopian[1], day: lmpEthiopian[2] }
-      },
-      edd: {
-        gregorian: {
-          year: eddDateObj.getFullYear(),
-          month: eddDateObj.getMonth() + 1,
-          day: eddDateObj.getDate(),
-          dateObjISO: eddDateObj.toISOString()
+        previousGA: { weeks: prevWeeks, days: prevDays },
+        lmp: {
+          gregorian: {
+            year: lmpDateObj.getFullYear(),
+            month: lmpDateObj.getMonth() + 1,
+            day: lmpDateObj.getDate(),
+            time: { hour: lmpDateObj.getHours(), minute: lmpDateObj.getMinutes() },
+            iso: lmpDateObj.toISOString()
+          },
+          ethiopian: { year: lmpEthiopian[0], month: lmpEthiopian[1], day: lmpEthiopian[2] }
         },
-        ethiopian: { year: eddEthiopian[0], month: eddEthiopian[1], day: eddEthiopian[2] }
-      },
-      currentDate: {
-        ethiopian: { year: currYear, month: currMonth, day: currDay },
-        gregorian: { year: cGy, month: cGm, day: cGd, dateObj: currDateObj.toISOString() }
-      },
-      currentGA: { weeks: currGAWeeks, days: currGADays, totalDays: diffDays }
-    };
+        edd: {
+          gregorian: {
+            year: eddDateObj.getFullYear(),
+            month: eddDateObj.getMonth() + 1,
+            day: eddDateObj.getDate(),
+            iso: eddDateObj.toISOString()
+          },
+          ethiopian: { year: eddEthiopian[0], month: eddEthiopian[1], day: eddEthiopian[2] }
+        },
+        currentDate: {
+          ethiopian: { year: currYear, month: currMonth, day: currDay },
+          gregorian: { year: cGy, month: cGm, day: cGd, iso: currDateObj.toISOString() }
+        },
+        currentGA: { weeks: currGAWeeks, days: currGADays, totalDays: diffDays }
+      };
 
-    // call callback with results
-    if (typeof onCalculate === 'function') {
-      onCalculate(result);
-    } else {
-      // fallback: show results in console
-      console.log('Ultrasound calculation result:', result);
-      alert(`Calculated LMP (Ethiopian): ${result.lmp.ethiopian.year}-${result.lmp.ethiopian.month}-${result.lmp.ethiopian.day}\n` +
-            `EDD (Ethiopian): ${result.edd.ethiopian.year}-${result.edd.ethiopian.month}-${result.edd.ethiopian.day}\n` +
-            `Current GA: ${result.currentGA.weeks} weeks + ${result.currentGA.days} days`);
+      // store hash
+      lastCalcHash.current = inputHash;
+
+      if (typeof onCalculate === 'function') {
+        onCalculate(result);
+      } else {
+        console.log('Ultrasound calculation result:', result);
+        alert(
+          `LMP (Ethiopian): ${result.lmp.ethiopian.year}-${result.lmp.ethiopian.month}-${result.lmp.ethiopian.day}\n` +
+          `EDD (Ethiopian): ${result.edd.ethiopian.year}-${result.edd.ethiopian.month}-${result.edd.ethiopian.day}\n` +
+          `Current GA: ${result.currentGA.weeks} weeks + ${result.currentGA.days} days`
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="ultrasound-form">
-      <div className="ultrasound-card">
-        <h3 className="section-title">Previous Visit Information</h3>
+    <div className="ultrasound-section" aria-live="polite">
+      <h2 className="section-title">Ultrasound-Based Calculation</h2>
+      <form onSubmit={handleSubmit} className="ultrasound-form">
+        <section className="ultrasound-card" aria-labelledby="prev-visit-heading">
+          <h3 id="prev-visit-heading" className="section-title">Previous Visit Information</h3>
 
-        <div className="form-section">
           <div className="form-group">
             <label className="form-label">Previous Visit Date (Ethiopian Calendar)</label>
             <div className="date-inputs">
               <div className="input-group">
                 <input
+                  aria-label="Previous visit year"
                   id="prev-year"
                   type="number"
                   placeholder="Year"
                   value={previousVisitDate.year}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === '' || /^\d+$/.test(value)) {
-                      handleDateChange('previous', 'year', value);
-                    }
-                  }}
+                  onChange={(e) => handleDateChange('previous', 'year', e.target.value)}
                   min="1"
                   max="9999"
                   required
@@ -289,23 +302,23 @@ export default function UltrasoundInput({ onCalculate }) {
 
               <div className="input-group">
                 <select
+                  aria-label="Previous visit month"
                   id="prev-month"
                   value={previousVisitDate.month}
                   onChange={(e) => handleDateChange('previous', 'month', e.target.value)}
-                  required
                   className="form-control"
+                  required
                 >
                   <option value="">Month</option>
-                  {Array.from({ length: 13 }, (_, i) => i + 1).map((m) => (
-                    <option key={m} value={m}>
-                      {m === 13 ? 'Pagume' : m}
-                    </option>
+                  {Array.from({ length: 13 }, (_, i) => i + 1).map(m => (
+                    <option key={m} value={m}>{m === 13 ? 'Pagume' : m}</option>
                   ))}
                 </select>
               </div>
 
               <div className="input-group">
                 <input
+                  aria-label="Previous visit day"
                   id="prev-day"
                   type="number"
                   placeholder="Day"
@@ -316,43 +329,7 @@ export default function UltrasoundInput({ onCalculate }) {
                   required
                   className="form-control"
                 />
-                <span className="input-suffix">
-                  {previousVisitDate.month === '13' ? '1-5/6' : '1-30'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* time input for previous visit */}
-          <div className="form-group">
-            <label className="form-label">Previous Visit Time (optional)</label>
-            <div className="time-inputs">
-              <div className="input-group">
-                <input
-                  id="prev-hour"
-                  type="number"
-                  placeholder="Hour"
-                  value={previousVisitTime.hour}
-                  onChange={(e) => handleTimeChange('hour', e.target.value)}
-                  min="0"
-                  max="23"
-                  className="form-control"
-                />
-                <span className="input-suffix">Hour (0-23)</span>
-              </div>
-
-              <div className="input-group">
-                <input
-                  id="prev-minute"
-                  type="number"
-                  placeholder="Minute"
-                  value={previousVisitTime.minute}
-                  onChange={(e) => handleTimeChange('minute', e.target.value)}
-                  min="0"
-                  max="59"
-                  className="form-control"
-                />
-                <span className="input-suffix">Minute (0-59)</span>
+                <span className="input-suffix">{previousVisitDate.month === '13' ? '1-5/6' : '1-30'}</span>
               </div>
             </div>
           </div>
@@ -362,6 +339,7 @@ export default function UltrasoundInput({ onCalculate }) {
             <div className="ga-inputs">
               <div className="input-group">
                 <input
+                  aria-label="Weeks at previous visit"
                   id="prev-weeks"
                   type="number"
                   placeholder="Weeks"
@@ -377,6 +355,7 @@ export default function UltrasoundInput({ onCalculate }) {
 
               <div className="input-group">
                 <input
+                  aria-label="Days at previous visit"
                   id="prev-days"
                   type="number"
                   placeholder="Days"
@@ -389,29 +368,13 @@ export default function UltrasoundInput({ onCalculate }) {
                 />
                 <span className="input-suffix">Days (0-6)</span>
               </div>
-
-              <div className="input-group">
-                <input
-                  id="prev-hours-ga"
-                  type="number"
-                  placeholder="Hours (optional)"
-                  value={previousGA.hours}
-                  onChange={(e) => handleGAChange('hours', e.target.value)}
-                  min="0"
-                  max="23"
-                  className="form-control"
-                />
-                <span className="input-suffix">Hours (optional)</span>
-              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div className="ultrasound-card">
-        <h3 className="section-title">Current Date</h3>
+        <section className="ultrasound-card" aria-labelledby="current-date-heading">
+          <h3 id="current-date-heading" className="section-title">Current Date</h3>
 
-        <div className="form-section">
           <div className="form-group">
             <label className="checkbox-container">
               <input
@@ -420,7 +383,6 @@ export default function UltrasoundInput({ onCalculate }) {
                 onChange={handleUseTodayChange}
                 className="checkbox-input"
               />
-              <span className="checkmark"></span>
               <span className="checkbox-label">Use today's date</span>
             </label>
           </div>
@@ -430,12 +392,14 @@ export default function UltrasoundInput({ onCalculate }) {
             <div className="date-inputs">
               <div className="input-group">
                 <input
+                  aria-label="Current year"
                   id="curr-year"
                   type="number"
                   placeholder="Year"
                   value={currentDate.year}
                   onChange={(e) => handleDateChange('current', 'year', e.target.value)}
                   min="1"
+                  max="9999"
                   required
                   disabled={useToday}
                   className="form-control"
@@ -445,6 +409,7 @@ export default function UltrasoundInput({ onCalculate }) {
 
               <div className="input-group">
                 <select
+                  aria-label="Current month"
                   id="curr-month"
                   value={currentDate.month}
                   onChange={(e) => handleDateChange('current', 'month', e.target.value)}
@@ -453,16 +418,15 @@ export default function UltrasoundInput({ onCalculate }) {
                   className="form-control"
                 >
                   <option value="">Month</option>
-                  {Array.from({ length: 13 }, (_, i) => i + 1).map((m) => (
-                    <option key={m} value={m}>
-                      {m === 13 ? 'Pagume' : m}
-                    </option>
+                  {Array.from({ length: 13 }, (_, i) => i + 1).map(m => (
+                    <option key={m} value={m}>{m === 13 ? 'Pagume' : m}</option>
                   ))}
                 </select>
               </div>
 
               <div className="input-group">
                 <input
+                  aria-label="Current day"
                   id="curr-day"
                   type="number"
                   placeholder="Day"
@@ -474,20 +438,22 @@ export default function UltrasoundInput({ onCalculate }) {
                   disabled={useToday}
                   className="form-control"
                 />
-                <span className="input-suffix">
-                  {currentDate.month === '13' ? '1-5/6' : '1-30'}
-                </span>
+                <span className="input-suffix">{currentDate.month === '13' ? '1-5/6' : '1-30'}</span>
               </div>
             </div>
           </div>
+        </section>
+        
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            {isSubmitting ? 'Calculating...' : 'Calculate EDD & GAddddd'}
+          </button>
         </div>
-      </div>
-
-      <div className="form-actions">
-        <button type="submit" className="btn btn-primary">
-          Calculate EDD & GA
-        </button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }
+
+UltrasoundSection.propTypes = {
+  onCalculate: PropTypes.func
+};
